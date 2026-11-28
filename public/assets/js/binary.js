@@ -18,18 +18,39 @@
   }
 
   var CLASS_MAP = FD.getClassMap();
-  var SAMPLE_IMAGES = FD.getSampleImages(false); // tanpa classId
-  var TEST_IMAGES = FD.getTestImages(false);     // tanpa classId
+  var MASTER_SAMPLES = FD.getSampleImages(false); // tanpa classId, tidak dimutasi
+  var MASTER_TESTS = FD.getTestImages(false);     // tanpa classId, tidak dimutasi
+
+  function shuffleCopy(list) {
+    var arr = list.slice();
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr;
+  }
 
   var state = {
     targetClassId: 'mamalia',
-    labels: {},        // imageId -> 'target' | 'not_target'
+    sessionSamples: [], // urutan acak 50 foto contoh untuk sesi aktif
+    sessionTests: [],   // urutan acak 25 foto uji untuk sesi aktif
+    labels: {},         // imageId -> 'target' | 'not_target'
     teachIndex: 0,
-    evaluation: null,  // hasil evaluasi lengkap setelah prediksi selesai
+    evaluation: null,   // hasil evaluasi lengkap setelah prediksi selesai
     page: 0,
     busy: false,
     active: false
   };
+
+  function resetSessionData() {
+    state.sessionSamples = shuffleCopy(MASTER_SAMPLES);
+    state.sessionTests = [];
+    state.labels = {};
+    state.teachIndex = 0;
+    state.evaluation = null;
+  }
 
   var scanToken = 0;
   var currentScreen = '';
@@ -58,12 +79,12 @@
     var name = targetName();
     var bYes = $('#btn-yes');
     var bNo = $('#btn-no');
-    if (bYes) bYes.textContent = 'Termasuk ' + name;
+    if (bYes) bYes.textContent = name;
     if (bNo) bNo.textContent = 'Bukan ' + name;
 
     var tYes = $('#s-recap .tab.is-yes');
     var tNo = $('#s-recap .tab.is-no');
-    if (tYes) tYes.textContent = 'Termasuk ' + name;
+    if (tYes) tYes.textContent = name;
     if (tNo) tNo.textContent = 'Bukan ' + name;
   }
 
@@ -115,7 +136,7 @@
     if (welcome) welcome.classList.remove('is-visible', 'active');
     if (mode) mode.classList.remove('is-visible', 'active');
 
-    $$('.screen[id^="s-"]').forEach(function (s) {
+    $$('.screen[id^="s-"], .screen[id^="mc-"]').forEach(function (s) {
       s.classList.remove('is-visible', 'active');
     });
 
@@ -167,9 +188,7 @@
       card.classList.add('selected');
 
       state.targetClassId = clsId;
-      state.labels = {};
-      state.teachIndex = 0;
-      state.evaluation = null;
+      resetSessionData();
       updateTargetLabelsUI();
 
       state.busy = true;
@@ -185,17 +204,15 @@
     var cnt = $('#learn-count');
     if (cnt) {
       var doneCount = Object.keys(state.labels).length;
-      cnt.textContent = doneCount + '/' + SAMPLE_IMAGES.length;
+      cnt.textContent = doneCount + '/' + state.sessionSamples.length;
     }
   }
 
   function initTeach(keepLabels) {
-    if (!keepLabels) {
-      state.labels = {};
-      state.teachIndex = 0;
-      state.evaluation = null;
-    } else if (state.teachIndex >= SAMPLE_IMAGES.length) {
-      state.teachIndex = SAMPLE_IMAGES.length - 1;
+    if (!keepLabels || state.sessionSamples.length !== MASTER_SAMPLES.length) {
+      resetSessionData();
+    } else if (state.teachIndex >= state.sessionSamples.length) {
+      state.teachIndex = state.sessionSamples.length - 1;
     }
     state.busy = false;
     updateTargetLabelsUI();
@@ -206,7 +223,7 @@
 
     var track = $('#teach-track');
     if (track) {
-      track.innerHTML = SAMPLE_IMAGES.map(function (item) {
+      track.innerHTML = state.sessionSamples.map(function (item) {
         return (
           '<div class="t-card">' +
           '<img src="' + item.src + '" alt="' + item.displayName + '">' +
@@ -229,7 +246,7 @@
       c.classList.toggle('hidden', rel < -1 || rel > 1);
     });
 
-    var currentItem = SAMPLE_IMAGES[state.teachIndex];
+    var currentItem = state.sessionSamples[state.teachIndex];
     var currentLbl = currentItem ? state.labels[currentItem.id] : undefined;
     var bYes = $('#btn-yes'), bNo = $('#btn-no');
     if (bYes) bYes.classList.toggle('is-selected', currentLbl === 'target');
@@ -238,7 +255,7 @@
 
   async function labelCurrent(isTarget) {
     if (state.busy) return;
-    var item = SAMPLE_IMAGES[state.teachIndex];
+    var item = state.sessionSamples[state.teachIndex];
     if (!item) return;
 
     state.busy = true;
@@ -270,10 +287,10 @@
     await wait(320);
     if (robot) robot.classList.remove('open');
 
-    if (state.teachIndex >= SAMPLE_IMAGES.length) {
+    if (state.teachIndex >= state.sessionSamples.length) {
       var done = Object.keys(state.labels).length;
-      if (done < SAMPLE_IMAGES.length) {
-        state.teachIndex = SAMPLE_IMAGES.findIndex(function (s) { return !state.labels[s.id]; });
+      if (done < state.sessionSamples.length) {
+        state.teachIndex = state.sessionSamples.findIndex(function (s) { return !state.labels[s.id]; });
         layoutTeach();
         state.busy = false;
         return;
@@ -360,17 +377,19 @@
 
   /* ---------- Layar 4: Fauna Memeriksa Contoh (hanya 50 foto contoh, bukan foto uji) ---------- */
   function initCheck() {
-    var sampleWithTruth = FD.getSampleImages(true);
+    var truthById = {};
+    FD.getSampleImages(true).forEach(function (it) { truthById[it.id] = it; });
+    var orderedSamples = state.sessionSamples.map(function (s) { return truthById[s.id]; });
     var name = targetName();
     runScan(
       's-check',
-      sampleWithTruth,
+      orderedSamples,
       function (it) {
         var expected = it.classId === state.targetClassId ? 'target' : 'not_target';
         return state.labels[it.id] === expected;
       },
       function (it) {
-        var lbl = state.labels[it.id] === 'target' ? 'Termasuk ' + name : 'Bukan ' + name;
+        var lbl = state.labels[it.id] === 'target' ? name : 'Bukan ' + name;
         return it.displayName + ' (Contoh ' + it.order + '): ' + lbl;
       },
       750
@@ -388,7 +407,7 @@
       t.classList.toggle('active', t.dataset.tab === tab);
     });
     var want = tab === 'yes' ? 'target' : 'not_target';
-    var items = SAMPLE_IMAGES.filter(function (it) {
+    var items = state.sessionSamples.filter(function (it) {
       return state.labels[it.id] === want;
     });
     var grid = $('#thumb-grid');
@@ -409,13 +428,13 @@
 
   /* ---------- Prototipe & Prediksi (Tanpa trueClass) ---------- */
   function runBinaryPrediction() {
-    if (Object.keys(state.labels).length < SAMPLE_IMAGES.length) {
+    if (Object.keys(state.labels).length < state.sessionSamples.length) {
       toast('Lengkapi semua 50 label gambar contoh terlebih dahulu.');
       return false;
     }
 
     var built = FS.buildClassPrototypes(
-      SAMPLE_IMAGES,
+      state.sessionSamples,
       state.labels,
       ['target', 'not_target'],
       function (id) { return FF.get(id); }
@@ -424,26 +443,37 @@
     if (built.emptyClasses.length > 0) {
       var name = targetName();
       var missingNames = built.emptyClasses.map(function (c) {
-        return c === 'target' ? 'Termasuk ' + name : 'Bukan ' + name;
+        return c === 'target' ? name : 'Bukan ' + name;
       });
       toast('Kelompok belum punya contoh: ' + missingNames.join(', ') + '. Perbaiki label dulu.');
       return false;
     }
 
+    // Acak urutan 25 foto uji secara terpisah setelah prototipe terbentuk (sekali per sesi)
+    if (state.sessionTests.length !== MASTER_TESTS.length) {
+      state.sessionTests = shuffleCopy(MASTER_TESTS);
+    }
+
     // Prediksi pada 25 foto uji (hanya fitur uji + prototipe, tanpa trueClass)
     var predictionsByTestId = {};
-    for (var i = 0; i < TEST_IMAGES.length; i++) {
-      var t = TEST_IMAGES[i];
+    for (var i = 0; i < state.sessionTests.length; i++) {
+      var t = state.sessionTests[i];
       predictionsByTestId[t.id] = FS.predictImage(t.features, built.prototypes);
     }
 
     // Evaluasi terpisah setelah prediksi selesai
-    var sampleWithTruth = FD.getSampleImages(true);
-    var testWithTruth = FD.getTestImages(true);
+    var sampleTruthById = {};
+    FD.getSampleImages(true).forEach(function (it) { sampleTruthById[it.id] = it; });
+    var testTruthById = {};
+    FD.getTestImages(true).forEach(function (it) { testTruthById[it.id] = it; });
+
+    var orderedSampleTruth = state.sessionSamples.map(function (s) { return sampleTruthById[s.id]; });
+    var orderedTestTruth = state.sessionTests.map(function (t) { return testTruthById[t.id]; });
+
     state.evaluation = FS.evaluateBinary(
-      sampleWithTruth,
+      orderedSampleTruth,
       state.labels,
-      testWithTruth,
+      orderedTestTruth,
       predictionsByTestId,
       state.targetClassId
     );
@@ -463,14 +493,14 @@
 
     runScan(
       's-predict',
-      TEST_IMAGES,
+      state.sessionTests,
       function (it) { return byId[it.id].correct; },
       function (it) {
         var d = byId[it.id];
         if (d.status !== 'classified') {
           return it.displayName + ': ' + (d.message || 'Belum cukup informasi visual');
         }
-        var labelText = d.predictedIsTarget ? 'Termasuk ' + name : 'Bukan ' + name;
+        var labelText = d.predictedIsTarget ? name : 'Bukan ' + name;
         var simText = d.similarity !== null ? ' (Kecocokan fitur: ' + Math.round(d.similarity) + '%)' : '';
         return it.displayName + ': ' + labelText + simText;
       },
@@ -630,8 +660,7 @@
     document.addEventListener('fauna:mode', function (e) {
       if (e.detail && e.detail.mode === 'binary') {
         state.active = true;
-        state.labels = {};
-        state.evaluation = null;
+        resetSessionData();
         renderRobots();
         go('pick');
       }
@@ -639,6 +668,8 @@
 
     document.addEventListener('fauna:exit', function () {
       scanToken++;
+      state.sessionSamples = [];
+      state.sessionTests = [];
       state.labels = {};
       state.evaluation = null;
       state.teachIndex = 0;

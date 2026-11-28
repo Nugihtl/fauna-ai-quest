@@ -19,16 +19,37 @@
 
   var CLASS_IDS = FD.CLASSES.map(function (c) { return c.id; });
   var CLASS_MAP = FD.getClassMap();
-  var SAMPLE_IMAGES = FD.getSampleImages(false); // tanpa classId
-  var TEST_IMAGES = FD.getTestImages(false);     // tanpa classId
+  var MASTER_SAMPLES = FD.getSampleImages(false); // tanpa classId, tidak dimutasi
+  var MASTER_TESTS = FD.getTestImages(false);     // tanpa classId, tidak dimutasi
+
+  function shuffleCopy(list) {
+    var arr = list.slice();
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr;
+  }
 
   var state = {
-    labels: {},        // imageId -> classId ('mamalia'|'aves'|'reptil'|'amfibi'|'pisces')
+    sessionSamples: [], // urutan acak 50 foto contoh untuk sesi aktif
+    sessionTests: [],   // urutan acak 25 foto uji untuk sesi aktif
+    labels: {},         // imageId -> classId ('mamalia'|'aves'|'reptil'|'amfibi'|'pisces')
     teachIndex: 0,
     evaluation: null,
     page: 0,
     active: false
   };
+
+  function resetSessionData() {
+    state.sessionSamples = shuffleCopy(MASTER_SAMPLES);
+    state.sessionTests = [];
+    state.labels = {};
+    state.teachIndex = 0;
+    state.evaluation = null;
+  }
 
   var scanToken = 0;
   var currentScreen = '';
@@ -85,7 +106,14 @@
     scanToken++;
     currentScreen = name;
 
-    $$('.screen[id^="mc-"]').forEach(function (s) {
+    // Sembunyikan layar opening jika masih aktif
+    var welcome = $('#screen-welcome');
+    var mode = $('#screen-mode');
+    if (welcome) welcome.classList.remove('is-visible', 'active');
+    if (mode) mode.classList.remove('is-visible', 'active');
+
+    // Sembunyikan seluruh layar multiclass dan binary
+    $$('.screen[id^="mc-"], .screen[id^="s-"]').forEach(function (s) {
       s.classList.remove('active', 'is-visible');
     });
 
@@ -126,6 +154,26 @@
   }
 
   /* ---------- Layar 3: Mengajari Fauna (50 Foto Contoh) ---------- */
+  function nextQuestion() {
+    var item = state.sessionSamples[state.teachIndex];
+    if (!item || state.labels[item.id] === undefined) {
+      toast('Pilih kelompok hewannya dulu ya!');
+      return;
+    }
+    if (state.teachIndex >= state.sessionSamples.length - 1) {
+      if (Object.keys(state.labels).length < state.sessionSamples.length) {
+        state.teachIndex = state.sessionSamples.findIndex(function (s) { return !state.labels[s.id]; });
+        showQuestion(false);
+        toast('Masih ada contoh yang belum dilabeli.');
+        return;
+      }
+      go('thanks');
+      return;
+    }
+    state.teachIndex++;
+    showQuestion(false);
+  }
+
   function setupChoices() {
     var choices = $('#mc-choices');
     if (!choices || choices.children.length > 0) return;
@@ -137,30 +185,33 @@
       var b = e.target.closest('.choice');
       if (!b) return;
       var cid = b.dataset.c;
-      var item = SAMPLE_IMAGES[state.teachIndex];
+      var item = state.sessionSamples[state.teachIndex];
       if (!item) return;
       state.labels[item.id] = cid;
 
       $$('#mc-choices .choice').forEach(function (x) { x.classList.toggle('sel', x === b); });
       var nextBtn = $('#mc-teach-next');
       if (nextBtn) nextBtn.classList.remove('dim');
+
+      // Langsung berpindah ke hewan berikutnya tanpa harus klik tombol lanjut
+      setTimeout(function () {
+        nextQuestion();
+      }, 150);
     });
   }
 
   function initTeach(keep) {
-    if (!keep) {
-      state.labels = {};
-      state.teachIndex = 0;
-      state.evaluation = null;
-    } else if (state.teachIndex >= SAMPLE_IMAGES.length) {
-      state.teachIndex = SAMPLE_IMAGES.length - 1;
+    if (!keep || state.sessionSamples.length !== MASTER_SAMPLES.length) {
+      resetSessionData();
+    } else if (state.teachIndex >= state.sessionSamples.length) {
+      state.teachIndex = state.sessionSamples.length - 1;
     }
     setupChoices();
     showQuestion(true);
   }
 
   function showQuestion(instant) {
-    var item = SAMPLE_IMAGES[state.teachIndex];
+    var item = state.sessionSamples[state.teachIndex];
     var img = $('#mc-q-img');
     var countEl = $('#mc-q-count');
     var nextBtn = $('#mc-teach-next');
@@ -171,7 +222,7 @@
         img.alt = item.displayName + ' (Contoh ' + item.order + ')';
         img.classList.remove('swap');
       }
-      if (countEl) countEl.textContent = (state.teachIndex + 1) + '/' + SAMPLE_IMAGES.length;
+      if (countEl) countEl.textContent = (state.teachIndex + 1) + '/' + state.sessionSamples.length;
       $$('#mc-choices .choice').forEach(function (b) {
         b.classList.toggle('sel', Boolean(item && state.labels[item.id] === b.dataset.c));
       });
@@ -186,7 +237,12 @@
   }
 
   /* ---------- Pemindai Animasi (Layar 4 & 6) ---------- */
-  var PITCH = 267;
+  var CARD_WIDTH = 272;
+  var ACTIVE_SCALE = 1.1;
+  var GAP = 12;
+  var PITCH = CARD_WIDTH + GAP; // 284px: jarak antar kartu normal persis 12px
+  var CENTER_EXTRA = (CARD_WIDTH * (ACTIVE_SCALE - 1)) / 2; // 13.6px kompensasi pembesaran sisi kiri/kanan kartu tengah
+
   async function runScan(screenId, items, labelFn, captionFn, dwellMs) {
     var root = $('#' + screenId);
     if (!root) return;
@@ -205,8 +261,11 @@
     var place = function (cur) {
       cards.forEach(function (c, k) {
         var rel = k - cur;
-        c.style.transform = 'translateX(' + (rel * PITCH) + 'px)';
-        c.classList.toggle('hidden', rel > 0 || rel < -3);
+        var scale = rel === 0 ? ACTIVE_SCALE : 1.0;
+        var offset = rel === 0 ? 0 : (rel * PITCH) + (rel > 0 ? CENTER_EXTRA : -CENTER_EXTRA);
+        c.style.transform = 'translateX(' + offset + 'px) scale(' + scale + ')';
+        c.classList.toggle('is-active', rel === 0);
+        c.classList.toggle('hidden', rel > 1 || rel < -2);
       });
     };
 
@@ -249,7 +308,7 @@
   function initCheck() {
     runScan(
       'mc-check',
-      SAMPLE_IMAGES,
+      state.sessionSamples,
       function (it) { return className(state.labels[it.id]); },
       function (it, cText) {
         return it.displayName + ' (Contoh ' + it.order + ') kamu labeli sebagai ' + cText + '.';
@@ -277,7 +336,7 @@
     $$('#mc-tabs .tab').forEach(function (t) {
       t.classList.toggle('active', t.dataset.tab === cid);
     });
-    var items = SAMPLE_IMAGES.filter(function (it) { return state.labels[it.id] === cid; });
+    var items = state.sessionSamples.filter(function (it) { return state.labels[it.id] === cid; });
     var grid = $('#mc-thumb-grid');
     if (!grid) return;
 
@@ -297,13 +356,13 @@
 
   /* ---------- Prototipe & Prediksi 5 Kelas (Tanpa trueClass) ---------- */
   function runMulticlassPrediction() {
-    if (Object.keys(state.labels).length < SAMPLE_IMAGES.length) {
+    if (Object.keys(state.labels).length < state.sessionSamples.length) {
       toast('Lengkapi semua 50 label gambar contoh terlebih dahulu.');
       return false;
     }
 
     var built = FS.buildClassPrototypes(
-      SAMPLE_IMAGES,
+      state.sessionSamples,
       state.labels,
       CLASS_IDS,
       function (id) { return FF.get(id); }
@@ -315,9 +374,14 @@
       return false;
     }
 
+    // Acak urutan 25 foto uji secara terpisah setelah prototipe terbentuk (sekali per sesi)
+    if (state.sessionTests.length !== MASTER_TESTS.length) {
+      state.sessionTests = shuffleCopy(MASTER_TESTS);
+    }
+
     var predictionsByTestId = {};
-    for (var i = 0; i < TEST_IMAGES.length; i++) {
-      var t = TEST_IMAGES[i];
+    for (var i = 0; i < state.sessionTests.length; i++) {
+      var t = state.sessionTests[i];
       predictionsByTestId[t.id] = FS.predictImage(t.features, built.prototypes);
     }
 
@@ -345,7 +409,7 @@
 
     runScan(
       'mc-predict',
-      TEST_IMAGES,
+      state.sessionTests,
       function (it) {
         var d = byId[it.id];
         return d.status === 'classified' ? className(d.predictedClass) : 'Belum Cukup Info';
@@ -471,23 +535,7 @@
     var teachNext = $('#mc-teach-next');
     if (teachNext) {
       teachNext.addEventListener('click', function () {
-        var item = SAMPLE_IMAGES[state.teachIndex];
-        if (!item || state.labels[item.id] === undefined) {
-          toast('Pilih kelompok hewannya dulu ya!');
-          return;
-        }
-        if (state.teachIndex >= SAMPLE_IMAGES.length - 1) {
-          if (Object.keys(state.labels).length < SAMPLE_IMAGES.length) {
-            state.teachIndex = SAMPLE_IMAGES.findIndex(function (s) { return !state.labels[s.id]; });
-            showQuestion(false);
-            toast('Masih ada contoh yang belum dilabeli.');
-            return;
-          }
-          go('thanks');
-          return;
-        }
-        state.teachIndex++;
-        showQuestion(false);
+        nextQuestion();
       });
     }
 
@@ -538,9 +586,7 @@
     document.addEventListener('fauna:mode', function (e) {
       if (e.detail && (e.detail.mode === 'kelompokkan' || e.detail.mode === 'multi')) {
         state.active = true;
-        state.labels = {};
-        state.evaluation = null;
-        state.teachIndex = 0;
+        resetSessionData();
         renderRobots();
         go('intro');
       }
@@ -548,6 +594,8 @@
 
     document.addEventListener('fauna:exit', function () {
       scanToken++;
+      state.sessionSamples = [];
+      state.sessionTests = [];
       state.labels = {};
       state.evaluation = null;
       state.teachIndex = 0;
