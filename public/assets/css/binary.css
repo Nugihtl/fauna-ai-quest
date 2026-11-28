@@ -97,14 +97,16 @@
   gap: 15px;
 }
 .group-card {
-  height: 296px;
+  min-height: 318px;
+  height: auto;
   background: #fff;
   border: 2px solid var(--blue-75);
   border-radius: 9px;
-  padding: 13px 13px 0;
+  padding: 12px 12px 10px;
   text-align: left;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   transition: 0.2s;
   box-shadow: 0 3px 8px rgba(11, 60, 93, 0.08);
   cursor: pointer;
@@ -120,36 +122,35 @@
 }
 .group-card img {
   width: 100%;
-  height: 135px;
+  height: 118px;
+  flex: none;
   object-fit: cover;
   border-radius: 8px;
 }
 .group-card h3 {
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 800;
-  margin-top: 14px;
+  margin-top: 10px;
   line-height: 1.1;
   color: var(--navy-400);
 }
 .group-card p {
-  font-size: 13.5px;
-  line-height: 1.42;
+  font-size: 12.8px;
+  line-height: 1.38;
   color: var(--navy-200);
-  margin-top: 7px;
+  margin-top: 5px;
   flex: 1;
-  min-height: 0;
-  overflow: hidden;
 }
 .group-card .ex {
   border-top: 1px solid var(--navy-50);
-  padding: 9px 0 10px;
-  font-size: 11.5px;
+  margin-top: 8px;
+  padding: 7px 0 2px;
+  font-size: 11px;
   font-weight: 800;
   color: var(--blue-300);
   line-height: 1.35;
-  height: 52px;
+  height: auto;
   flex: none;
-  overflow: hidden;
 }
 
 /* ---------- Tombol Aksi Global Game ---------- */
@@ -861,4 +862,282 @@
 @keyframes pop {
   from { opacity: 0; transform: scale(0.6); }
   to { opacity: 1; transform: none; }
+}
+
+/* ---------- Responsive Mobile / Layar Sempit (<= 860px) ---------- */
+@media (max-width: 860px) {
+  .title-banner {
+    position: static;
+    width: 100%;
+    max-width: 420px;
+    height: auto;
+    padding: 10px 16px;
+    font-size: 22px;
+    text-align: center;
+  }
+
+  .robot-slot,
+  .teach-robot {
+    position: static;
+    display: flex;
+    justify-content: center;
+  }
+  .robot-slot svg,
+  .teach-robot svg {
+    width: 120px !important;
+    height: auto !important;
+  }
+
+  .screen .mascot {
+    display: none;
+  }
+
+  /* Layar 2: Pilih Kelompok */
+  .pick-panel {
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: 18px 14px;
+  }
+  .pick-panel h1 { font-size: 22px; }
+  .pick-panel .lead { font-size: 14px; }
+
+  .group-grid {
+    position: static;
+    margin-top: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+  }
+  .group-card {
+    min-height: 0;
+    height: auto;
+    padding: 10px;
+  }
+  .group-card img { height: 110px; }
+  .group-card h3 { font-size: 17px; margin-top: 10px; }
+  .group-card p { font-size: 12.5px; }
+  .group-card .ex { height: auto; font-size: 11px; padding: 8px 0 2px; }
+
+  /* Tombol Aksi Global Mobile */
+  .btn-back,
+  .btn-next,
+  .btn-next.wide,
+  .btn-yellow {
+    position: static;
+    width: 100%;
+    max-width: 320px;
+    height: 48px;
+    font-size: 18px;
+  }
+  .btn-back { order: 99; }
+  .btn-next,
+  .btn-yellow { order: 98; }
+
+  /* Layar 3: Mengajari Fauna */
+  .teach-track {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    height: auto;
+    overflow: hidden;
+  }
+  .t-card {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    max-width: 340px;
+    height: auto;
+    margin: 0 auto;
+    padding: 14px;
+  }
+  .t-card.fly {
+    transform: translateY(-30px) scale(0.88) !important;
+    opacity: 0;
+  }
+  .t-card img {
+    width: 100%;
+    height: 240px;
+  }
+  .t-card h3 {
+    font-size: 26px;
+    margin-top: 12px;
+  }
+
+  .learn-count {
+    position: static;
+    margin: 0 auto;
+  }
+
+  .label-buttons {
+    position: static;
+    width: 100%;
+    max-width: 420px;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .label-btn,
+  .label-btn.is-yes,
+  .label-btn.is-no {
+    flex: 1 1 140px;
+    width: auto;
+    height: 48px;
+    padding: 0 14px;
+    font-size: 17px;
+  }
+
+  /* Panel Dialog */
+  .msg-panel {
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: 22px 16px;
+  }
+  .msg-panel h2 { font-size: 22px; }
+  .msg-main { font-size: 16px; margin: 12px 0 0; }
+  .msg-sub { font-size: 14px; }
+
+  /* Pemindai / Scanner */
+  .beam { display: none; }
+  .scan-track {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    height: 230px;
+  }
+  .scan-card {
+    left: 50%;
+    top: 15px;
+    transform: translateX(-50%);
+    width: 200px;
+    height: 200px;
+  }
+  .verdict-frame {
+    left: 50%;
+    top: 5px;
+    transform: translateX(-50%);
+    width: 220px;
+    height: 220px;
+    border-width: 6px;
+  }
+  .verdict-icon {
+    position: static;
+    width: 58px;
+    height: 58px;
+    margin: 0 auto;
+  }
+  .verdict-cap {
+    position: static;
+    width: 100%;
+    font-size: 15px;
+    color: var(--navy-400);
+    text-shadow: none;
+  }
+
+  /* Layar 5: Rekap */
+  .recap-panel {
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .recap-panel .bubble {
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: 14px;
+  }
+  .recap-panel .bubble strong { font-size: 18px; }
+  .recap-panel .bubble span { font-size: 14px; }
+  .tabs {
+    position: static;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .tab,
+  .tab.is-yes,
+  .tab.is-no {
+    width: auto;
+    flex: 1 1 130px;
+    height: 44px;
+    padding: 0 14px;
+    font-size: 16px;
+  }
+  .thumb-grid {
+    position: static;
+    width: 100%;
+    height: 210px;
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    grid-auto-rows: 72px;
+    gap: 10px;
+  }
+  .thumb {
+    width: 100%;
+    height: 100%;
+    border-radius: 12px;
+  }
+  .note {
+    position: static;
+    width: 100%;
+    height: auto;
+    line-height: 1.45;
+    white-space: normal;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+
+  /* Layar 7: Hasil */
+  .result-panel {
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: 18px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .result-panel h2 { margin-top: 0; font-size: 24px; }
+  .result-sub { font-size: 15px; margin-top: 0; }
+  .score-card {
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: 14px 12px;
+  }
+  .score-value { font-size: 30px; }
+  .score-label { font-size: 13.5px; }
+  .score-chips { flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { height: 30px; font-size: 13px; padding: 0 12px; }
+
+  .result-row {
+    position: static;
+    width: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+    min-height: 0;
+  }
+  .r-card { height: auto; padding: 8px 6px; }
+  .r-card img { width: 76px; height: 76px; }
+
+  .pager {
+    position: static;
+    gap: 12px;
+  }
+  .pager button { width: 36px; height: 36px; font-size: 17px; }
+
+  .reasons {
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: 14px;
+    border-radius: 10px;
+    font-size: 13.5px;
+  }
+  .reasons::after { display: none; }
 }

@@ -108,10 +108,11 @@
 
 .q-image {
   position: absolute;
-  left: 247px;
+  left: 50%;
   top: 45px;
-  width: 652px;
-  height: 365px;
+  transform: translateX(-50%);
+  width: 363px;
+  height: 347px;
   border-radius: var(--radius-sm);
   overflow: hidden;
   box-shadow: 0 10px 26px rgba(0, 50, 90, 0.2);
@@ -169,6 +170,16 @@
 }
 
 /* ---------- Layar 4 & 6: Pemindai (Class Chip & Caption) ---------- */
+.screen[id^="mc-"] .scan-card {
+  transition: transform 0.65s cubic-bezier(0.35, 1, 0.35, 1), opacity 0.4s;
+  z-index: 1;
+}
+
+.screen[id^="mc-"] .scan-card.is-active {
+  z-index: 2;
+  box-shadow: 0 14px 28px rgba(0, 50, 90, 0.35);
+}
+
 .class-chip {
   position: absolute;
   left: 651px;
@@ -258,4 +269,109 @@
 .btn-next.dim {
   opacity: 0.45;
   pointer-events: none;
+}
+
+/* ---------- Responsive Mobile / Layar Sempit (<= 860px) ---------- */
+@media (max-width: 860px) {
+  .title-banner.mc {
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .intro-panel {
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: 18px 14px;
+  }
+  .intro-panel h1 { font-size: 22px; }
+  .intro-panel .lead { font-size: 14px; }
+  .intro-panel .group-grid {
+    position: static;
+    margin-top: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+  }
+
+  /* Mengajari Fauna (5 Kelompok) */
+  .q-bubble {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    height: auto;
+    padding: 14px 72px 14px 14px;
+  }
+  .q-bubble strong { font-size: 18px; }
+  .q-bubble span { font-size: 13.5px; }
+  .q-count {
+    right: 10px;
+    top: 10px;
+    min-width: 52px;
+    height: 30px;
+    font-size: 15px;
+  }
+
+  .teach-panel {
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .q-image {
+    position: static;
+    transform: none;
+    width: 100%;
+    max-width: 340px;
+    height: 240px;
+    margin: 0 auto;
+  }
+  .choices {
+    position: static;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .choice {
+    flex: 1 1 calc(50% - 8px);
+    min-width: 110px;
+    max-width: 170px;
+    width: auto;
+    height: 44px;
+    font-size: 16px;
+  }
+
+  /* Pemindai Multiclass */
+  .class-chip {
+    position: static;
+    width: auto;
+    min-width: 130px;
+    height: 40px;
+    padding: 0 16px;
+    font-size: 17px;
+  }
+  .class-cap {
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: 10px 14px;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  /* Rekap Multiclass Tabs */
+  .tabs.mc-tabs {
+    position: static;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .mc-tabs .tab {
+    flex: 1 1 calc(33.33% - 8px);
+    min-width: 96px;
+    height: 40px;
+    padding: 0 10px;
+    font-size: 15px;
+  }
 }

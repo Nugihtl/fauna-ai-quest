@@ -15,11 +15,24 @@
   var modalCancel = document.getElementById("modal-cancel");
   var modalOk = document.getElementById("modal-ok");
 
-  /* ---------- Skala stage (desain 1440x1024) agar muat di layar apa pun ---------- */
+  /* ---------- Skala stage (desain 1440x1024) agar muat di layar desktop & adaptif di mobile ---------- */
   function fit() {
-    var w = 1440, h = 1024;
-    var s = Math.min(window.innerWidth / w, window.innerHeight / h);
-    stage.style.transform = "scale(" + s + ")";
+    var vw = window.innerWidth;
+    var vh = window.innerHeight;
+    var isMobile = vw <= 860;
+
+    document.body.classList.toggle("is-mobile", isMobile);
+
+    if (isMobile) {
+      stage.style.transform = "none";
+    } else {
+      var w = 1440, h = 1024;
+      var s = Math.min(vw / w, vh / h);
+      stage.style.transform = "translate(-50%, -50%) scale(" + s + ")";
+    }
+
+    var dlgScale = Math.min(0.52, Math.max(0.2, (vw - 24) / 1568), Math.max(0.2, (vh - 24) / 690));
+    document.documentElement.style.setProperty("--s", dlgScale.toFixed(4));
   }
   window.addEventListener("resize", fit);
   fit();
