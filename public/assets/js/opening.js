@@ -5,37 +5,12 @@
   var stage = document.getElementById("stage");
   var stepper = document.getElementById("stepper");
   var toast = document.getElementById("toast");
-  var screens = {
-    welcome: document.getElementById("screen-welcome"),
-    mode: document.getElementById("screen-mode")
-  };
+  var openingScreenIds = { welcome: "screen-welcome", mode: "screen-mode" };
   var current = "intro";
   var toastTimer = null;
   var exitModal = document.getElementById("modal");
   var modalCancel = document.getElementById("modal-cancel");
   var modalOk = document.getElementById("modal-ok");
-
-  /* ---------- Skala stage (desain 1440x1024) agar muat di layar desktop & adaptif di mobile ---------- */
-  function fit() {
-    var vw = window.innerWidth;
-    var vh = window.innerHeight;
-    var isMobile = vw <= 860;
-
-    document.body.classList.toggle("is-mobile", isMobile);
-
-    if (isMobile) {
-      stage.style.transform = "none";
-    } else {
-      var w = 1440, h = 1024;
-      var s = Math.min(vw / w, vh / h);
-      stage.style.transform = "translate(-50%, -50%) scale(" + s + ")";
-    }
-
-    var dlgScale = Math.min(0.52, Math.max(0.2, (vw - 24) / 1568), Math.max(0.2, (vh - 24) / 690));
-    document.documentElement.style.setProperty("--s", dlgScale.toFixed(4));
-  }
-  window.addEventListener("resize", fit);
-  fit();
 
   /* ---------- Stepper 1..9 ---------- */
   function renderStepper(active) {
@@ -52,18 +27,19 @@
   // Expose stepper renderer for binary.js and future modes
   window.renderFaunaStepper = renderStepper;
 
-  /* ---------- Navigasi antar layar opening ---------- */
+  /* ---------- Navigasi antar layar ---------- */
   function show(name) {
     current = name;
     stage.dataset.screen = name;
-    Object.keys(screens).forEach(function (k) {
-      if (screens[k]) {
-        screens[k].classList.toggle("is-visible", k === name);
-        screens[k].classList.toggle("active", k === name);
-      }
+    var active = document.getElementById(openingScreenIds[name] || name);
+    stage.querySelectorAll(".screen").forEach(function (screen) {
+      screen.classList.toggle("is-visible", screen === active);
+      screen.classList.toggle("active", screen === active);
     });
     var stepMap = { intro: 1, welcome: 2, mode: 3 };
-    if (stepMap[name]) renderStepper(stepMap[name]);
+    var step = stepMap[name] || (active && Number(active.dataset.step));
+    if (step) renderStepper(step);
+    window.scrollTo(0, 0);
   }
   window.showFaunaScreen = show;
 
@@ -83,17 +59,23 @@
     });
   }
 
+  var btnModeBack = document.getElementById("btnModeBack");
+  if (btnModeBack) {
+    btnModeBack.addEventListener("click", function () {
+      show("welcome");
+    });
+  }
+
   /* ---------- Keluar Misi (Pop-up Konfirmasi) ---------- */
+  function exitMission() {
+    document.dispatchEvent(new CustomEvent("fauna:exit"));
+    show("intro");
+    setTimeout(function () { show("welcome"); }, 900);
+  }
+
   function handleExit() {
     if (window.FaunaDialog) {
-      window.FaunaDialog.confirmExit(function () {
-        document.dispatchEvent(new CustomEvent("fauna:exit"));
-        document.querySelectorAll('.screen[id^="s-"], .screen[id^="mc-"]').forEach(function (s) {
-          s.classList.remove("is-visible", "active");
-        });
-        show("intro");
-        setTimeout(function () { show("welcome"); }, 900);
-      });
+      window.FaunaDialog.confirmExit(exitMission);
     } else if (exitModal) {
       exitModal.removeAttribute("hidden");
     }
@@ -113,13 +95,7 @@
   if (modalOk) {
     modalOk.addEventListener("click", function () {
       if (exitModal) exitModal.setAttribute("hidden", "");
-      document.dispatchEvent(new CustomEvent("fauna:exit"));
-      // Sembunyikan semua layar binary dan multiclass
-      document.querySelectorAll('.screen[id^="s-"], .screen[id^="mc-"]').forEach(function (s) {
-        s.classList.remove("is-visible", "active");
-      });
-      show("intro");
-      setTimeout(function () { show("welcome"); }, 900);
+      exitMission();
     });
   }
 

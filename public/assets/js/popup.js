@@ -36,14 +36,7 @@
     root.className = 'fauna-modal';
     root.hidden = true;
     document.body.appendChild(root);
-    window.addEventListener('resize', fit);
     return root;
-  }
-
-  function fit() {
-    // Skala dialog mengikuti lebar dan tinggi layar (maks 0.52)
-    var s = Math.min(0.52, (window.innerWidth * 0.94) / 1568 * 1.06, (window.innerHeight * 0.9) / 690);
-    ensureRoot().style.setProperty('--s', s);
   }
 
   function esc(t) {
@@ -57,24 +50,25 @@
     root.hidden = true;
     root.innerHTML = '';
     document.removeEventListener('keydown', keyHandler);
-    if (lastFocus && lastFocus.focus) lastFocus.focus();
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
   }
 
   function open(opts) {
     var m = ensureRoot();
-    fit();
     lastFocus = document.activeElement;
     m.innerHTML =
-      '<div class="dlg-wrap" role="dialog" aria-modal="true" aria-label="' + esc(opts.title) + '"><div class="dlg">' +
-      '<div class="dlg-card">' + DECOR + '</div>' +
+      '<div class="dlg-wrap" role="dialog" aria-modal="true" aria-label="' + esc(opts.title) + '">' +
+      DECOR +
       '<div class="robot-wrap">' + robotSVG(1.3) + '</div>' +
+      '<div>' +
       '<h3 class="dlg-title">' + esc(opts.title) + '</h3>' +
-      '<p class="dlg-text">' + opts.lines.map(esc).join('<br>') + '</p>' +
+      '<p class="dlg-text">' + opts.lines.map(esc).join(' ') + '</p>' +
       '<div class="dlg-actions"></div>' +
+      '</div>' +
       '<button type="button" class="dlg-close" aria-label="Tutup">' +
       '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#2d5870" stroke-width="3.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>' +
       '</button>' +
-      '</div></div>';
+      '</div>';
 
     var actions = m.querySelector('.dlg-actions');
     (opts.buttons || []).forEach(function (b) {
@@ -104,7 +98,7 @@
 
     m.hidden = false;
     var primary = actions.querySelector('.dlg-btn:not(.ghost)') || actions.firstChild;
-    if (primary) primary.focus();
+    if (primary) primary.focus({ preventScroll: true });
   }
 
   function confirmExit(onExit, onStay) {

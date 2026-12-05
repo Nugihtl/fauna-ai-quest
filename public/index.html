@@ -6,10 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fauna AI Quest</title>
   <link rel="stylesheet" href="assets/css/tokens.css">
-  <link rel="stylesheet" href="assets/css/opening.css">
-  <link rel="stylesheet" href="assets/css/binary.css">
-  <link rel="stylesheet" href="assets/css/multiclass.css">
-  <link rel="stylesheet" href="assets/css/popup.css">
+  <link rel="stylesheet" href="assets/css/opening.css?v=3">
+  <link rel="stylesheet" href="assets/css/binary.css?v=5">
+  <link rel="stylesheet" href="assets/css/multiclass.css?v=3">
+  <link rel="stylesheet" href="assets/css/popup.css?v=2">
 </head>
 
 <body>
@@ -229,13 +229,15 @@
               di bawah ini.</p>
           </div>
           <div class="welcome-body">
-            <h2>Yuk, bantu Fauna AI mengenali dunia hewan!</h2>
-            <p>Fauna AI sedang belajar mengelompokkan hewan ke dalam lima kelas vertebrata. Sebagai pelatih, tugasmu
-              adalah memberikan label pada gambar, menguji hasil klasifikasi, dan mencari tahu bagaimana data
-              memengaruhi prediksi Fauna AI.</p>
+            <img class="robot-welcome" src="assets/images/mascot/robot.webp" alt="Robot Fauna AI">
+            <div>
+              <h2>Yuk, bantu Fauna AI mengenali dunia hewan!</h2>
+              <p>Fauna AI sedang belajar mengelompokkan hewan ke dalam lima kelas vertebrata. Sebagai pelatih, tugasmu
+                adalah memberikan label pada gambar, menguji hasil klasifikasi, dan mencari tahu bagaimana data
+                memengaruhi prediksi Fauna AI.</p>
+            </div>
           </div>
         </article>
-        <img class="robot robot-welcome" src="assets/images/mascot/robot.webp" alt="Robot Fauna AI">
         <button class="btn-start btn-start-welcome" id="btnStart" type="button">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
             <path d="M5 3l15 9-15 9z" />
@@ -246,14 +248,15 @@
 
       <!-- Layar Pemilihan Mode -->
       <section class="screen" id="screen-mode" aria-labelledby="modeTitle">
-        <img class="robot robot-mode" src="assets/images/mascot/robot.webp" alt="Robot Fauna AI">
-
-        <div class="bubble">
-          <h2 id="modeTitle">Pilih Mode Permainanmu!</h2>
-          <p>Belajar bagaimana AI mengenali dan mengelompokkan hewan vertebrata.</p>
+        <div class="mode-intro">
+          <img class="robot-mode" src="assets/images/mascot/robot.webp" alt="Robot Fauna AI">
+          <div class="bubble">
+            <h2 id="modeTitle">Pilih Mode Permainanmu!</h2>
+            <p>Belajar bagaimana AI mengenali dan mengelompokkan hewan vertebrata.</p>
+          </div>
         </div>
 
-        <article class="mode-card mode-binary">
+        <article class="panel mode-card">
           <h3 class="pill">Binary</h3>
           <p class="mode-desc">Bantu Fauna mengenali apakah hewan termasuk kelas yang dipilih atau bukan.</p>
           <div class="mode-art mode-art-binary">
@@ -269,7 +272,7 @@
           </button>
         </article>
 
-        <article class="mode-card mode-multi">
+        <article class="panel mode-card">
           <h3 class="pill">Kelompokkan</h3>
           <p class="mode-desc">Kelompokkan setiap hewan ke dalam salah satu dari 5 kelas vertebrata.</p>
           <div class="mode-art mode-art-multi">
@@ -286,77 +289,112 @@
             Mulai Misi
           </button>
         </article>
+        <div class="screen-actions">
+          <button type="button" class="btn-back" id="btnModeBack">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5" />
+              <path d="M12 19l-7-7 7-7" />
+            </svg>
+            Kembali
+          </button>
+        </div>
       </section>
 
       <!-- ============ ALUR GAMEPLAY: BINARY KLASIFIKASI ============ -->
 
       <!-- Layar 2: Pilih Kelompok Hewan -->
       <section class="screen" id="s-pick" data-step="2">
-        <div class="robot-slot" data-robot data-scale="0.567" style="left:121px;top:150px"></div>
-        <div class="title-banner">Binary Klasifikasi</div>
-        <div class="panel pick-panel">
+        <div class="screen-intro">
+          <div class="robot-slot" data-robot data-scale="0.567"></div>
+          <div class="title-banner">Binary Klasifikasi</div>
+        </div>
+        <div class="panel overview-panel">
           <h1>Pilih Kelompok Hewan Vertebrata!</h1>
           <p class="lead">Pilih satu kelompok untuk mengenal cara Fauna AI belajar dari contoh gambar.</p>
           <div class="group-grid" id="group-grid"></div>
+        </div>
+        <div class="screen-actions">
+          <button type="button" class="btn-back" data-go="mode">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5" />
+              <path d="M12 19l-7-7 7-7" />
+            </svg>
+            Kembali
+          </button>
         </div>
       </section>
 
       <!-- Layar 3: Mengajari Fauna (Pelabelan) -->
       <section class="screen" id="s-teach" data-step="3">
-        <div class="teach-track" id="teach-track"></div>
-        <div class="teach-robot" id="teach-robot"></div>
-        <div class="learn-count" id="learn-count">0</div>
+        <div class="teach-scene">
+          <div class="teach-status">
+            <div class="teach-robot" id="teach-robot"></div>
+            <div class="learn-count" id="learn-count">0</div>
+          </div>
+          <div class="teach-track" id="teach-track"></div>
+        </div>
         <div class="label-buttons">
           <button type="button" class="label-btn is-yes" id="btn-yes">Mamalia</button>
           <button type="button" class="label-btn is-no" id="btn-no">Bukan Mamalia</button>
         </div>
-        <button type="button" class="btn-back" id="btn-teach-back">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M19 12H5" />
-            <path d="M12 19l-7-7 7-7" />
-          </svg>
-          Kembali
-        </button>
+        <div class="screen-actions">
+          <button type="button" class="btn-back" id="btn-teach-back" data-go="pick">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5" />
+              <path d="M12 19l-7-7 7-7" />
+            </svg>
+            Kembali
+          </button>
+        </div>
       </section>
 
       <!-- Layar 3b: Terima Kasih (Setelah Mengajari) -->
-      <section class="screen" id="s-thanks" data-step="3">
-        <img class="mascot" src="assets/images/mascot/robot.webp" alt="Maskot Fauna AI"
-          style="left:72px;top:393px;width:377px">
+      <section class="screen message-screen" id="s-thanks" data-step="3">
+        <img class="mascot" src="assets/images/mascot/robot.webp" alt="Maskot Fauna AI">
         <div class="panel msg-panel">
           <h2>Terima Kasih Sudah Mengajariku!</h2>
           <p class="msg-main">Fauna AI sudah menerima semua contoh gambar dan jawaban yang kamu berikan. Semua jawabanmu
             akan kusimpan sebagai bahan belajarku!</p>
           <p class="msg-sub">Yuk lihat bagaimana hasil dari jawabanmu!</p>
         </div>
-        <button type="button" class="btn-yellow" data-go="check">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-            <path d="M6 4l14 8-14 8z" />
-          </svg>
-          Mulai Analisis
-        </button>
+        <div class="screen-actions">
+          <button type="button" class="btn-yellow" data-go="check">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+              <path d="M6 4l14 8-14 8z" />
+            </svg>
+            Mulai Analisis
+          </button>
+        </div>
       </section>
 
       <!-- Layar 4: Fauna Memeriksa Jawaban (Scanning Animasi) -->
       <section class="screen scan-screen" id="s-check" data-step="4">
-        <div class="beam"></div>
-        <div class="robot-slot" data-robot data-scale="1" style="left:560px;top:110px"></div>
-        <div class="scan-track"></div>
-        <div class="verdict-frame"></div>
+        <div class="robot-slot" data-robot data-scale="1"></div>
+        <div class="scan-window">
+          <div class="beam"></div>
+          <div class="scan-track"></div>
+          <div class="verdict-frame"></div>
+        </div>
         <div class="verdict-icon"></div>
         <div class="verdict-cap"></div>
-        <button type="button" class="btn-next" data-go="recap">Lanjut <span class="arrow">→</span></button>
+        <div class="screen-actions">
+          <button type="button" class="btn-next" data-go="recap">Lanjut <span class="arrow">→</span></button>
+        </div>
       </section>
 
       <!-- Layar 5: Apa yang Sudah Dipelajari (Rekap Data) -->
       <section class="screen" id="s-recap" data-step="5">
         <div class="panel recap-panel">
-          <div class="robot-slot" data-robot data-scale="0.475" style="left:30px;top:58px"></div>
-          <div class="bubble">
-            <strong>Yeay! Aku sudah belajar!</strong>
-            <span>Terima kasih sudah mengajariku! Sekarang aku akan menunjukkan apa saja yang sudah aku pelajari
-              darimu.</span>
+          <div class="screen-intro">
+            <div class="robot-slot" data-robot data-scale="0.475"></div>
+            <div class="bubble">
+              <strong>Yeay! Aku sudah belajar!</strong>
+              <span>Terima kasih sudah mengajariku! Sekarang aku akan menunjukkan apa saja yang sudah aku pelajari
+                darimu.</span>
+            </div>
           </div>
           <div class="tabs">
             <button type="button" class="tab is-yes active" data-tab="yes">Mamalia</button>
@@ -366,43 +404,50 @@
           <div class="note"><b>Aku percaya semua jawabanmu!</b> Aku akan mengingat semua contoh yang kamu berikan,
             termasuk jika ada jawaban yang keliru.</div>
         </div>
-        <button type="button" class="btn-back" data-go="check">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M19 12H5" />
-            <path d="M12 19l-7-7 7-7" />
-          </svg>
-          Kembali
-        </button>
-        <button type="button" class="btn-next" data-go="predictIntro">Lanjut <span class="arrow">→</span></button>
+        <div class="screen-actions">
+          <button type="button" class="btn-back" data-go="check">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5" />
+              <path d="M12 19l-7-7 7-7" />
+            </svg>
+            Kembali
+          </button>
+          <button type="button" class="btn-next" data-go="predictIntro">Lanjut <span class="arrow">→</span></button>
+        </div>
       </section>
 
       <!-- Layar 6a: Pengantar Pengujian Prediksi -->
-      <section class="screen" id="s-predictIntro" data-step="6">
-        <img class="mascot" src="assets/images/mascot/robot.webp" alt="Maskot Fauna AI"
-          style="left:72px;top:393px;width:377px">
+      <section class="screen message-screen" id="s-predictIntro" data-step="6">
+        <img class="mascot" src="assets/images/mascot/robot.webp" alt="Maskot Fauna AI">
         <div class="panel msg-panel">
           <h2>Saatnya Fauna AI Bekerja!</h2>
           <p class="msg-main">Fauna AI akan mencoba mengenali gambar baru berdasarkan data yang sudah kamu ajarkan.</p>
           <p class="msg-sub">Yuk lihat bagaimana Fauna AI mengklasifikasikan hewan</p>
         </div>
-        <button type="button" class="btn-yellow" data-go="predict">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-            <path d="M6 4l14 8-14 8z" />
-          </svg>
-          Mulai Analisis
-        </button>
+        <div class="screen-actions">
+          <button type="button" class="btn-yellow" data-go="predict">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+              <path d="M6 4l14 8-14 8z" />
+            </svg>
+            Mulai Analisis
+          </button>
+        </div>
       </section>
 
       <!-- Layar 6b: Fauna Menebak (Pemindaian Prediksi) -->
       <section class="screen scan-screen" id="s-predict" data-step="6">
-        <div class="beam"></div>
-        <div class="robot-slot" data-robot data-scale="1" style="left:560px;top:110px"></div>
-        <div class="scan-track"></div>
-        <div class="verdict-frame"></div>
+        <div class="robot-slot" data-robot data-scale="1"></div>
+        <div class="scan-window">
+          <div class="beam"></div>
+          <div class="scan-track"></div>
+          <div class="verdict-frame"></div>
+        </div>
         <div class="verdict-icon"></div>
         <div class="verdict-cap"></div>
-        <button type="button" class="btn-next" data-go="results">Lanjut <span class="arrow">→</span></button>
+        <div class="screen-actions">
+          <button type="button" class="btn-next" data-go="results">Lanjut <span class="arrow">→</span></button>
+        </div>
       </section>
 
       <!-- Layar 7: Hasil Analisis & Refleksi Belajar -->
@@ -422,140 +467,174 @@
           <div class="pager" id="pager"></div>
           <div class="reasons" id="reasons"></div>
         </div>
-        <button type="button" class="btn-back" data-go="predict">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M19 12H5" />
-            <path d="M12 19l-7-7 7-7" />
-          </svg>
-          Kembali
-        </button>
-        <button type="button" class="btn-next wide" id="btn-retrain">Perbaiki dan Latih Ulang <span
-            class="arrow">→</span></button>
+        <div class="screen-actions">
+          <button type="button" class="btn-back" data-go="predict">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5" />
+              <path d="M12 19l-7-7 7-7" />
+            </svg>
+            Kembali
+          </button>
+          <button type="button" class="btn-next" id="btn-retrain">Perbaiki dan Latih Ulang <span
+              class="arrow">→</span></button>
+        </div>
       </section>
 
       <!-- ============ ALUR GAMEPLAY: MULTICLASS (KELOMPOKKAN) ============ -->
 
       <!-- Layar 2: Kenali 5 Kelompok Hewan -->
       <section class="screen" id="mc-intro" data-step="2">
-        <div class="robot-slot" data-robot data-scale="0.56" style="left:116px;top:121px"></div>
-        <div class="title-banner mc">Kelompokkan</div>
-        <div class="panel intro-panel">
+        <div class="screen-intro">
+          <div class="robot-slot" data-robot data-scale="0.56"></div>
+          <div class="title-banner">Kelompokkan</div>
+        </div>
+        <div class="panel overview-panel">
           <h1>Kenali Hewan Vertebrata!</h1>
           <p class="lead">Dalam misi ini, kamu akan membantu Fauna AI untuk mengklasifikasikan hewan vertebrata ke dalam
             5 kelompok.</p>
           <div class="group-grid" id="mc-group-grid"></div>
         </div>
-        <button type="button" class="btn-yellow" data-mc-go="teach">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-            <path d="M6 4l14 8-14 8z" />
-          </svg>
-          Mulai Misi
-        </button>
+        <div class="screen-actions">
+          <button type="button" class="btn-back" data-mc-go="mode">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5" />
+              <path d="M12 19l-7-7 7-7" />
+            </svg>
+            Kembali
+          </button>
+          <button type="button" class="btn-yellow" data-mc-go="teach">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+              <path d="M6 4l14 8-14 8z" />
+            </svg>
+            Mulai Misi
+          </button>
+        </div>
       </section>
 
       <!-- Layar 3: Mengajari Fauna (5 Pilihan Kelompok) -->
       <section class="screen" id="mc-teach" data-step="3">
-        <div class="robot-slot" data-robot data-scale="0.55" style="left:149px;top:102px"></div>
-        <div class="bubble q-bubble">
-          <strong>Hewan ini termasuk kelompok apa?</strong>
-          <span>Amati gambar, lalu pilih kelompok yang paling sesuai agar Fauna.AI bisa belajar dengan lebih
-            baik.</span>
-          <em class="q-count" id="mc-q-count">1</em>
+        <div class="screen-intro">
+          <div class="robot-slot" data-robot data-scale="0.55"></div>
+          <div class="bubble q-bubble">
+            <div class="q-prompt">
+              <strong>Hewan ini termasuk kelompok apa?</strong>
+              <span>Amati gambar, lalu pilih kelompok yang paling sesuai agar Fauna.AI bisa belajar dengan lebih
+                baik.</span>
+            </div>
+            <em class="q-count" id="mc-q-count">1</em>
+          </div>
         </div>
         <div class="panel teach-panel">
           <div class="q-image"><img id="mc-q-img" src="" alt=""></div>
           <div class="choices" id="mc-choices"></div>
         </div>
-        <button type="button" class="btn-back" id="mc-teach-back">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M19 12H5" />
-            <path d="M12 19l-7-7 7-7" />
-          </svg>
-          Kembali
-        </button>
-        <button type="button" class="btn-next dim" id="mc-teach-next">Lanjut <span class="arrow">→</span></button>
+        <div class="screen-actions">
+          <button type="button" class="btn-back" id="mc-teach-back" data-mc-go="intro">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5" />
+              <path d="M12 19l-7-7 7-7" />
+            </svg>
+            Kembali
+          </button>
+          <button type="button" class="btn-next dim" id="mc-teach-next">Lanjut <span class="arrow">→</span></button>
+        </div>
       </section>
 
       <!-- Layar 3b: Terima Kasih (Setelah Mengajari) -->
-      <section class="screen" id="mc-thanks" data-step="3">
-        <img class="mascot" src="assets/images/mascot/robot.webp" alt="Maskot Fauna AI"
-          style="left:72px;top:393px;width:377px">
+      <section class="screen message-screen" id="mc-thanks" data-step="3">
+        <img class="mascot" src="assets/images/mascot/robot.webp" alt="Maskot Fauna AI">
         <div class="panel msg-panel">
           <h2>Terima Kasih Sudah Mengajariku!</h2>
           <p class="msg-main">Fauna AI sudah menerima semua contoh gambar dan jawaban yang kamu berikan. Semua jawabanmu
             akan kusimpan sebagai bahan belajarku!</p>
           <p class="msg-sub">Yuk lihat bagaimana hasil dari jawabanmu!</p>
         </div>
-        <button type="button" class="btn-yellow" data-mc-go="check">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-            <path d="M6 4l14 8-14 8z" />
-          </svg>
-          Mulai Analisis
-        </button>
+        <div class="screen-actions">
+          <button type="button" class="btn-yellow" data-mc-go="check">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+              <path d="M6 4l14 8-14 8z" />
+            </svg>
+            Mulai Analisis
+          </button>
+        </div>
       </section>
 
       <!-- Layar 4: Fauna Memeriksa Jawaban (Scanning Animasi) -->
       <section class="screen scan-screen" id="mc-check" data-step="4">
-        <div class="beam"></div>
-        <div class="robot-slot" data-robot data-scale="1.02" style="left:556px;top:117px"></div>
-        <div class="scan-track"></div>
+        <div class="robot-slot" data-robot data-scale="1.02"></div>
+        <div class="scan-window">
+          <div class="beam"></div>
+          <div class="scan-track"></div>
+        </div>
         <div class="class-chip"></div>
         <div class="class-cap"></div>
-        <button type="button" class="btn-next" data-mc-go="recap">Lanjut <span class="arrow">→</span></button>
+        <div class="screen-actions">
+          <button type="button" class="btn-next" data-mc-go="recap">Lanjut <span class="arrow">→</span></button>
+        </div>
       </section>
 
       <!-- Layar 5: Apa yang Sudah Dipelajari (Rekap Data 5 Kelompok) -->
       <section class="screen" id="mc-recap" data-step="5">
         <div class="panel recap-panel">
-          <div class="robot-slot" data-robot data-scale="0.475" style="left:30px;top:58px"></div>
-          <div class="bubble">
-            <strong>Yeay! Aku sudah belajar!</strong>
-            <span>Terima kasih sudah mengajariku! Sekarang aku akan menunjukkan apa saja yang sudah aku pelajari
-              darimu.</span>
+          <div class="screen-intro">
+            <div class="robot-slot" data-robot data-scale="0.475"></div>
+            <div class="bubble">
+              <strong>Yeay! Aku sudah belajar!</strong>
+              <span>Terima kasih sudah mengajariku! Sekarang aku akan menunjukkan apa saja yang sudah aku pelajari
+                darimu.</span>
+            </div>
           </div>
           <div class="tabs mc-tabs" id="mc-tabs"></div>
           <div class="thumb-grid" id="mc-thumb-grid"></div>
           <div class="note"><b>Aku percaya semua jawabanmu!</b> Aku akan mengingat semua contoh yang kamu berikan,
             termasuk jika ada jawaban yang keliru.</div>
         </div>
-        <button type="button" class="btn-back" data-mc-go="check">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M19 12H5" />
-            <path d="M12 19l-7-7 7-7" />
-          </svg>
-          Kembali
-        </button>
-        <button type="button" class="btn-next" data-mc-go="predictIntro">Lanjut <span class="arrow">→</span></button>
+        <div class="screen-actions">
+          <button type="button" class="btn-back" data-mc-go="check">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5" />
+              <path d="M12 19l-7-7 7-7" />
+            </svg>
+            Kembali
+          </button>
+          <button type="button" class="btn-next" data-mc-go="predictIntro">Lanjut <span class="arrow">→</span></button>
+        </div>
       </section>
 
       <!-- Layar 6a: Pengantar Pengujian Prediksi -->
-      <section class="screen" id="mc-predictIntro" data-step="6">
-        <img class="mascot" src="assets/images/mascot/robot.webp" alt="Maskot Fauna AI"
-          style="left:72px;top:393px;width:377px">
+      <section class="screen message-screen" id="mc-predictIntro" data-step="6">
+        <img class="mascot" src="assets/images/mascot/robot.webp" alt="Maskot Fauna AI">
         <div class="panel msg-panel">
           <h2>Saatnya Fauna AI Bekerja!</h2>
           <p class="msg-main">Fauna AI akan mencoba mengenali gambar baru berdasarkan data yang sudah kamu ajarkan.</p>
           <p class="msg-sub">Yuk lihat bagaimana Fauna AI mengklasifikasikan hewan</p>
         </div>
-        <button type="button" class="btn-yellow" data-mc-go="predict">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-            <path d="M6 4l14 8-14 8z" />
-          </svg>
-          Mulai Analisis
-        </button>
+        <div class="screen-actions">
+          <button type="button" class="btn-yellow" data-mc-go="predict">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+              <path d="M6 4l14 8-14 8z" />
+            </svg>
+            Mulai Analisis
+          </button>
+        </div>
       </section>
 
       <!-- Layar 6b: Fauna Menebak (Pemindaian Prediksi) -->
       <section class="screen scan-screen" id="mc-predict" data-step="6">
-        <div class="beam"></div>
-        <div class="robot-slot" data-robot data-scale="1.02" style="left:556px;top:117px"></div>
-        <div class="scan-track"></div>
+        <div class="robot-slot" data-robot data-scale="1.02"></div>
+        <div class="scan-window">
+          <div class="beam"></div>
+          <div class="scan-track"></div>
+        </div>
         <div class="class-chip"></div>
         <div class="class-cap"></div>
-        <button type="button" class="btn-next" data-mc-go="results">Lanjut <span class="arrow">→</span></button>
+        <div class="screen-actions">
+          <button type="button" class="btn-next" data-mc-go="results">Lanjut <span class="arrow">→</span></button>
+        </div>
       </section>
 
       <!-- Layar 7: Hasil Analisis & Refleksi Belajar -->
@@ -575,16 +654,18 @@
           <div class="pager" id="mc-pager"></div>
           <div class="reasons" id="mc-reasons"></div>
         </div>
-        <button type="button" class="btn-back" data-mc-go="predict">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M19 12H5" />
-            <path d="M12 19l-7-7 7-7" />
-          </svg>
-          Kembali
-        </button>
-        <button type="button" class="btn-next wide" id="mc-btn-retrain">Perbaiki dan Latih Ulang <span
-            class="arrow">→</span></button>
+        <div class="screen-actions">
+          <button type="button" class="btn-back" data-mc-go="predict">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5" />
+              <path d="M12 19l-7-7 7-7" />
+            </svg>
+            Kembali
+          </button>
+          <button type="button" class="btn-next" id="mc-btn-retrain">Perbaiki dan Latih Ulang <span
+              class="arrow">→</span></button>
+        </div>
       </section>
 
       <!-- Toast Notifikasi -->
@@ -606,12 +687,12 @@
   </div>
 
   <script src="assets/js/features.js?v=2"></script>
-  <script src="assets/js/dataset.js?v=2"></script>
+  <script src="assets/js/dataset.js?v=3"></script>
   <script src="assets/js/similarity.js?v=2"></script>
-  <script src="assets/js/popup.js?v=2"></script>
-  <script src="assets/js/opening.js?v=2"></script>
-  <script src="assets/js/binary.js?v=4"></script>
-  <script src="assets/js/multiclass.js?v=7"></script>
+  <script src="assets/js/popup.js?v=3"></script>
+  <script src="assets/js/opening.js?v=4"></script>
+  <script src="assets/js/binary.js?v=14"></script>
+  <script src="assets/js/multiclass.js?v=12"></script>
 </body>
 
 </html>

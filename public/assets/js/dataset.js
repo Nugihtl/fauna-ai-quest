@@ -377,13 +377,26 @@
     });
   }
 
+  // Fisher–Yates mengacak salinan agar urutan dataset asli tetap tersedia.
+  function shuffleCopy(list) {
+    var arr = list.slice();
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr;
+  }
+
   var api = {
     CLASSES: CLASSES,
     ANIMALS: ANIMALS,
     ORDERED_ANIMALS: ORDERED_ANIMALS,
     getClassMap: getClassMap,
     getSampleImages: getSampleImages,
-    getTestImages: getTestImages
+    getTestImages: getTestImages,
+    shuffleCopy: shuffleCopy
   };
 
   if (typeof window !== 'undefined') {

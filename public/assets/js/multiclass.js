@@ -22,17 +22,6 @@
   var MASTER_SAMPLES = FD.getSampleImages(false); // tanpa classId, tidak dimutasi
   var MASTER_TESTS = FD.getTestImages(false);     // tanpa classId, tidak dimutasi
 
-  function shuffleCopy(list) {
-    var arr = list.slice();
-    for (var i = arr.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var tmp = arr[i];
-      arr[i] = arr[j];
-      arr[j] = tmp;
-    }
-    return arr;
-  }
-
   var state = {
     sessionSamples: [], // urutan acak 50 foto contoh untuk sesi aktif
     sessionTests: [],   // urutan acak 25 foto uji untuk sesi aktif
@@ -44,7 +33,7 @@
   };
 
   function resetSessionData() {
-    state.sessionSamples = shuffleCopy(MASTER_SAMPLES);
+    state.sessionSamples = FD.shuffleCopy(MASTER_SAMPLES);
     state.sessionTests = [];
     state.labels = {};
     state.teachIndex = 0;
@@ -105,26 +94,7 @@
     if (!state.active) return;
     scanToken++;
     currentScreen = name;
-
-    // Sembunyikan layar opening jika masih aktif
-    var welcome = $('#screen-welcome');
-    var mode = $('#screen-mode');
-    if (welcome) welcome.classList.remove('is-visible', 'active');
-    if (mode) mode.classList.remove('is-visible', 'active');
-
-    // Sembunyikan seluruh layar multiclass dan binary
-    $$('.screen[id^="mc-"], .screen[id^="s-"]').forEach(function (s) {
-      s.classList.remove('active', 'is-visible');
-    });
-
-    var target = $('#mc-' + name);
-    if (!target) return;
-    target.classList.add('active', 'is-visible');
-
-    var stepNum = parseInt(target.dataset.step, 10);
-    if (window.renderFaunaStepper && !isNaN(stepNum)) {
-      window.renderFaunaStepper(stepNum);
-    }
+    window.showFaunaScreen('mc-' + name);
 
     var initMap = {
       intro: initIntro,
@@ -194,8 +164,9 @@
       if (nextBtn) nextBtn.classList.remove('dim');
 
       // Langsung berpindah ke hewan berikutnya tanpa harus klik tombol lanjut
+      var token = scanToken;
       setTimeout(function () {
-        nextQuestion();
+        if (token === scanToken) nextQuestion();
       }, 150);
     });
   }
@@ -233,17 +204,14 @@
 
     if (instant) return apply();
     if (img) img.classList.add('swap');
-    setTimeout(apply, 220);
+    var token = scanToken;
+    setTimeout(function () {
+      if (token === scanToken) apply();
+    }, 220);
   }
 
   /* ---------- Pemindai Animasi (Layar 4 & 6) ---------- */
-  var CARD_WIDTH = 272;
-  var ACTIVE_SCALE = 1.1;
-  var GAP = 12;
-  var PITCH = CARD_WIDTH + GAP; // 284px: jarak antar kartu normal persis 12px
-  var CENTER_EXTRA = (CARD_WIDTH * (ACTIVE_SCALE - 1)) / 2; // 13.6px kompensasi pembesaran sisi kiri/kanan kartu tengah
-
-  async function runScan(screenId, items, labelFn, captionFn, dwellMs) {
+  async function runScan(screenId, nextScreen, items, labelFn, captionFn, dwellMs) {
     var root = $('#' + screenId);
     if (!root) return;
     var track = $('.scan-track', root);
@@ -261,9 +229,7 @@
     var place = function (cur) {
       cards.forEach(function (c, k) {
         var rel = k - cur;
-        var scale = rel === 0 ? ACTIVE_SCALE : 1.0;
-        var offset = rel === 0 ? 0 : (rel * PITCH) + (rel > 0 ? CENTER_EXTRA : -CENTER_EXTRA);
-        c.style.transform = 'translateX(' + offset + 'px) scale(' + scale + ')';
+        c.style.setProperty('--scan-offset', rel);
         c.classList.toggle('is-active', rel === 0);
         c.classList.toggle('hidden', rel > 1 || rel < -2);
       });
@@ -302,12 +268,15 @@
       clear();
       await wait(150);
     }
+
+    if (token === scanToken) go(nextScreen);
   }
 
   /* ---------- Layar 4: Fauna Memeriksa 50 Foto Contoh ---------- */
   function initCheck() {
     runScan(
       'mc-check',
+      'recap',
       state.sessionSamples,
       function (it) { return className(state.labels[it.id]); },
       function (it, cText) {
@@ -341,7 +310,7 @@
     if (!grid) return;
 
     if (!items.length) {
-      grid.innerHTML = '<div class="empty-msg" style="grid-column:1/-1;text-align:center;padding:40px 0;font-size:20px;font-weight:700;color:var(--navy-200)">Belum ada contoh di kelompok ini.</div>';
+      grid.innerHTML = '<div class="empty-msg">Belum ada contoh di kelompok ini.</div>';
       return;
     }
 
@@ -376,7 +345,7 @@
 
     // Acak urutan 25 foto uji secara terpisah setelah prototipe terbentuk (sekali per sesi)
     if (state.sessionTests.length !== MASTER_TESTS.length) {
-      state.sessionTests = shuffleCopy(MASTER_TESTS);
+      state.sessionTests = FD.shuffleCopy(MASTER_TESTS);
     }
 
     var predictionsByTestId = {};
@@ -409,6 +378,7 @@
 
     runScan(
       'mc-predict',
+      'results',
       state.sessionTests,
       function (it) {
         var d = byId[it.id];
@@ -526,28 +496,21 @@
       var b = e.target.closest('#mc-intro [data-mc-go], #mc-teach [data-mc-go], #mc-thanks [data-mc-go], #mc-check [data-mc-go], #mc-recap [data-mc-go], #mc-predictIntro [data-mc-go], #mc-predict [data-mc-go], #mc-results [data-mc-go]');
       if (!b || !state.active) return;
       var target = b.dataset.mcGo;
+      if (target === 'mode') {
+        document.dispatchEvent(new CustomEvent('fauna:exit'));
+        window.showFaunaScreen('mode');
+        return;
+      }
       if (target === 'predict') {
         if (!runMulticlassPrediction()) return;
       }
-      go(target, { keepLabels: true });
+      go(target);
     });
 
     var teachNext = $('#mc-teach-next');
     if (teachNext) {
       teachNext.addEventListener('click', function () {
         nextQuestion();
-      });
-    }
-
-    var teachBack = $('#mc-teach-back');
-    if (teachBack) {
-      teachBack.addEventListener('click', function () {
-        if (state.teachIndex === 0) {
-          go('intro');
-          return;
-        }
-        state.teachIndex--;
-        showQuestion(false);
       });
     }
 

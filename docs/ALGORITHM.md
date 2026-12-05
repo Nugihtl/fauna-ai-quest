@@ -29,6 +29,7 @@ Dataset utama didefinisikan dalam [`dataset.js`](../public/assets/js/dataset.js)
   - **Foto 1 dan Foto 2** dari tiap hewan (`50` foto) berperan sebagai **`sampleImages`** (gambar contoh yang diberi label oleh pemain).
   - **Foto 3** dari tiap hewan (`25` foto) berperan sebagai **`testImage`** (gambar uji yang tidak ditampilkan saat pelabelan dan hanya diprediksi setelah prototipe terbentuk).
 - **Unit data independen**: Setiap foto contoh (Foto 1 dan Foto 2) diperlakukan sebagai satu unit data independen yang memiliki representasi 33 fitur sendiri dan menyimpan label siswa sendiri di `state.labels[imageId]`. Kedua foto dari hewan yang sama **tidak** digabungkan sebelum pembentukan prototipe.
+- **Urutan foto**: Kedua mode mengacak 50 foto contoh dengan Fisher–Yates saat misi dimulai. Urutan 25 foto uji diacak secara terpisah setelah prototipe terbentuk dan dipertahankan selama sesi.
 
 ### Pembagian Kelas dan Daftar Hewan
 
@@ -190,7 +191,7 @@ Implementasi antarmuka dan orkestrasi Mode Binary berada di [`binary.js`](../pub
 ### Langkah-langkah Gameplay & Klasifikasi
 1. Pemain memilih satu dari lima kelas target (`mamalia`, `aves`, `reptil`, `amfibi`, atau `pisces`).
 2. Pemain memberi label pada **50 foto contoh** sebagai `'target'` (*Termasuk [Target]*) atau `'not_target'` (*Bukan [Target]*).
-3. Pada `runBinaryPrediction()`, sistem memanggil `FS.buildClassPrototypes(SAMPLE_IMAGES, state.labels, ['target', 'not_target'], ...)` untuk membentuk **dua prototipe**:
+3. Pada `runBinaryPrediction()`, sistem memanggil `FS.buildClassPrototypes(state.sessionSamples, state.labels, ['target', 'not_target'], ...)` untuk membentuk **dua prototipe**:
    - **`target`**: rata-rata fitur seluruh foto contoh yang diberi label `'target'`.
    - **`not_target`**: rata-rata gabungan dari seluruh foto contoh yang diberi label `'not_target'` (bukan empat prototipe terpisah per kelas asli).
    - Jika salah satu kelompok kosong (`built.emptyClasses.length > 0`), prediksi dibatalkan dan pemain diminta memperbaiki label terlebih dahulu.
@@ -219,7 +220,7 @@ Implementasi antarmuka dan orkestrasi Mode Kelompokkan berada di [`multiclass.js
 
 ### Langkah-langkah Gameplay & Klasifikasi
 1. Pemain memberi satu dari lima label kelas vertebrata (`mamalia`, `aves`, `reptil`, `amfibi`, `pisces`) kepada **50 foto contoh**.
-2. Pada `runMulticlassPrediction()`, sistem memanggil `FS.buildClassPrototypes(SAMPLE_IMAGES, state.labels, CLASS_IDS, ...)` untuk membentuk **5 prototipe kelas** berdasarkan label siswa.
+2. Pada `runMulticlassPrediction()`, sistem memanggil `FS.buildClassPrototypes(state.sessionSamples, state.labels, CLASS_IDS, ...)` untuk membentuk **5 prototipe kelas** berdasarkan label siswa.
 3. **Penanganan kelas kosong**: Jika terdapat kelas yang belum memiliki satu pun contoh berlabel (`built.emptyClasses.length > 0`), sistem menampilkan peringatan nama kelas yang kosong dan mengembalikan pemain ke layar pelabelan (`go('teach', { keepLabels: true })`) tanpa menjalankan prediksi.
 4. Setiap dari **25 foto uji** dibandingkan dengan kelima prototipe melalui `FS.predictImage(t.features, built.prototypes)`.
 5. Kelas dengan jarak terkecil menjadi prediksi `predictedClass`.
@@ -237,10 +238,10 @@ Implementasi antarmuka dan orkestrasi Mode Kelompokkan berada di [`multiclass.js
 
 Arsitektur kode memisahkan secara ketat data yang boleh diakses saat prediksi dan data kebenaran (*ground truth*) untuk evaluasi:
 
-- Baik `binary.js` maupun `multiclass.js` memuat `SAMPLE_IMAGES = FD.getSampleImages(false)` dan `TEST_IMAGES = FD.getTestImages(false)` dengan parameter `includeTrueClass = false`, sehingga objek gambar contoh dan uji yang dipakai untuk membentuk prototipe serta memprediksi **tidak membawa properti `classId`**.
+- Kedua mode mengacak salinan daftar dari `FD.getSampleImages(false)` dan `FD.getTestImages(false)`. Objek foto yang digunakan untuk membentuk prototipe dan memprediksi hanya membawa fitur visual serta metadata gambar.
 - Fungsi `buildClassPrototypes` hanya membaca `studentLabels[img.id]` dan fitur visual (`img.features` atau `FF.get(id)`).
 - Fungsi `predictImage` hanya menerima `testFeatures` dan `prototypes`, tanpa akses ke `classId` maupun `trueClass`.
-- Properti `classId` (via `FD.getSampleImages(true)` dan `FD.getTestImages(true)`) **hanya** dipanggil setelah seluruh prediksi selesai, khusus di dalam `evaluateBinary` dan `evaluateMulticlass`.
+- `evaluateBinary` dan `evaluateMulticlass` menerima `classId` setelah prediksi selesai. Saat memeriksa jawaban pemain, Binary juga membaca kelas asli foto contoh untuk menilai label berdasarkan ID foto.
 
 ### Perbedaan Dua Metrik Utama
 - **Label Accuracy**: Mengukur ketepatan pemain/siswa saat memberi label pada 50 foto contoh.

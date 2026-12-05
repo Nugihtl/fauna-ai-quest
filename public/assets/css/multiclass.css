@@ -1,377 +1,110 @@
-/* ==========================================================
-   Fauna AI Quest — Multiclass (Kelompokkan) CSS
-   Menggunakan design tokens dari tokens.css & font lokal Nunito
-   ========================================================== */
-
-/* ---------- Title Banner ---------- */
-.title-banner.mc {
-  left: 317px;
-  top: 175px;
-  width: 483px;
-}
-
-/* ---------- Layar 2: Intro (Kenali Hewan Vertebrata) ---------- */
-.intro-panel {
-  left: 127px;
-  top: 310px;
-  width: 1186px;
-  height: 521px;
-  padding: 60px 28px 0;
-  z-index: 5;
-}
-
-.intro-panel h1 {
-  font-size: 34px;
-  font-weight: 800;
-  line-height: 1.15;
-  color: var(--navy-400);
-}
-
-.intro-panel .lead {
-  font-size: 19.5px;
-  font-weight: 600;
-  color: var(--navy-300);
-  margin-top: 6px;
-}
-
-.intro-panel .group-grid {
-  position: absolute;
-  left: 25px;
-  top: 149px;
-  display: grid;
-  grid-template-columns: repeat(5, 214px);
-  gap: 15px;
-}
-
-.intro-panel .group-card {
-  cursor: default;
-}
-
-.intro-panel .group-card:hover {
-  transform: none;
-  border-color: var(--cyan-75);
-  box-shadow: 0 3px 8px rgba(11, 60, 93, 0.08);
-}
-
-/* ---------- Layar 3: Mengajari Fauna (5 Kelompok) ---------- */
+/* ===== Mode Kelompokkan ===== */
 .q-bubble {
-  position: absolute;
-  left: 337px;
-  top: 152px;
-  width: 961px;
-  height: 102px;
-  padding: 18px 28px 0;
   display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  z-index: 6;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.625rem var(--layout-gap);
 }
 
-.q-bubble strong {
-  font-size: 24px;
-  font-weight: 800;
-  color: var(--navy-400);
-}
-
-.q-bubble span {
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--navy-200);
-  margin-top: 4px;
-}
+.q-prompt { flex: 1 1 13rem; min-width: 0; }
 
 .q-count {
-  position: absolute;
-  right: 11px;
-  top: 11px;
-  min-width: 62px;
-  padding: 0 10px;
-  height: 35px;
-  border-radius: 7px;
-  background: rgba(170, 225, 240, 0.85);
-  color: #3a8aa8;
-  font-style: normal;
-  font-size: 19px;
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-sm);
+  background: var(--cyan-100);
+  color: var(--navy-300);
+  font-size: 1rem;
   font-weight: 800;
-  display: grid;
-  place-items: center;
+  font-style: normal;
 }
 
 .teach-panel {
-  position: absolute;
-  left: 144px;
-  top: 287px;
-  width: 1152px;
-  height: 564px;
-  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--layout-gap);
+  padding: var(--panel-pad);
 }
 
 .q-image {
-  position: absolute;
-  left: 50%;
-  top: 45px;
-  transform: translateX(-50%);
-  width: 363px;
-  height: 347px;
-  border-radius: var(--radius-sm);
+  width: min(100%, 25rem);
+  height: clamp(8.5rem, 38svh, 22rem);
   overflow: hidden;
-  box-shadow: 0 10px 26px rgba(0, 50, 90, 0.2);
+  border-radius: var(--radius-md);
   background: var(--blue-50);
+  box-shadow: 0 5px 14px rgba(0, 50, 90, 0.2);
 }
 
 .q-image img {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   transition: opacity 0.35s, transform 0.45s;
 }
 
-.q-image img.swap {
-  opacity: 0;
-  transform: scale(1.03);
-}
+.q-image img.swap { opacity: 0; transform: scale(1.03); }
 
 .choices {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  top: 459px;
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 12px;
+  gap: 0.625rem;
+  width: 100%;
 }
 
 .choice {
-  width: 140px;
-  height: 50px;
+  flex: 1 1 min(100%, 7.25rem);
+  max-width: 11rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.625rem;
+  border: 2px solid var(--cyan-100);
   border-radius: var(--radius-sm);
   background: #fff;
-  border: 2px solid var(--cyan-100);
-  font-size: 20px;
-  font-weight: 800;
   color: var(--navy-400);
-  cursor: pointer;
-  transition: 0.18s;
-  font-family: inherit;
+  font-size: clamp(1rem, 1.7vw, 1.25rem);
+  font-weight: 800;
+  transition: background 0.18s, border-color 0.18s;
 }
 
-.choice:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 14px rgba(0, 50, 90, 0.18);
-  border-color: var(--cyan-300);
-}
+.choice:hover { border-color: var(--blue-300); }
+.choice.sel { background: var(--navy-300); border-color: var(--navy-300); color: #fff; }
 
-.choice.sel {
-  background: var(--navy-300);
-  border-color: var(--navy-300);
-  color: #fff;
-  transform: none;
-  box-shadow: 0 4px 12px rgba(11, 61, 98, 0.25);
-}
-
-/* ---------- Layar 4 & 6: Pemindai (Class Chip & Caption) ---------- */
-.screen[id^="mc-"] .scan-card {
+.scan-screen[id^="mc-"] .scan-card {
   transition: transform 0.65s cubic-bezier(0.35, 1, 0.35, 1), opacity 0.4s;
-  z-index: 1;
-}
-
-.screen[id^="mc-"] .scan-card.is-active {
-  z-index: 2;
-  box-shadow: 0 14px 28px rgba(0, 50, 90, 0.35);
 }
 
 .class-chip {
-  position: absolute;
-  left: 651px;
-  top: 783px;
-  width: 139px;
-  height: 50px;
-  border-radius: 5px;
-  background: var(--blue-400);
+  display: grid;
+  place-items: center;
+  min-width: min(100%, 8rem);
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--radius-sm);
   border: 2px solid var(--blue-300);
+  background: var(--blue-400);
   color: #fff;
-  font-size: 20px;
+  font-size: 1rem;
   font-weight: 800;
-  display: grid;
-  place-items: center;
-  z-index: 4;
+  text-align: center;
   opacity: 0;
-  transform: translateY(8px);
-  transition: 0.3s;
-  box-shadow: 0 5px 12px rgba(0, 50, 90, 0.3);
+  transition: opacity 0.3s;
 }
 
-.class-cap {
-  position: absolute;
-  left: 465px;
-  top: 833px;
-  width: 510px;
-  height: 45px;
-  border-radius: 5px;
-  background: #fff;
-  border: 2px solid var(--cyan-100);
-  color: var(--navy-400);
-  font-size: 17px;
-  font-weight: 800;
-  display: grid;
-  place-items: center;
-  z-index: 4;
-  opacity: 0;
-  transform: translateY(8px);
-  transition: 0.3s 0.05s;
-}
-
-.class-chip.show,
-.class-cap.show {
-  opacity: 1;
-  transform: none;
-}
-
-/* ---------- Layar 5: Rekap Multiclass Tabs ---------- */
-.tabs.mc-tabs {
-  position: absolute;
-  left: 0;
-  top: 224px;
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  gap: 16px;
-}
-
-.mc-tabs .tab {
-  height: 55px;
-  border-radius: 6px;
-  font-size: 22px;
-  font-weight: 800;
-  padding: 0 24px;
-  border: 2px solid var(--cyan-100);
-  background: rgba(255, 255, 255, 0.55);
-  color: var(--navy-100);
-  cursor: pointer;
-  transition: 0.2s;
-  font-family: inherit;
-}
-
-.mc-tabs .tab:hover {
-  background: #fff;
-  color: var(--navy-300);
-  border-color: var(--cyan-300);
-}
+.class-chip.show { opacity: 1; }
 
 .mc-tabs .tab.active {
-  background: var(--blue-300);
   border-color: var(--blue-400);
+  background: var(--blue-400);
   color: #fff;
-  box-shadow: 0 4px 10px rgba(17, 138, 178, 0.25);
 }
 
-/* ---------- Tombol State Dim ---------- */
 .btn-next.dim {
   opacity: 0.45;
   pointer-events: none;
 }
 
-/* ---------- Responsive Mobile / Layar Sempit (<= 860px) ---------- */
-@media (max-width: 860px) {
-  .title-banner.mc {
-    width: 100%;
-    max-width: 420px;
-  }
-
-  .intro-panel {
-    position: static;
-    width: 100%;
-    height: auto;
-    padding: 18px 14px;
-  }
-  .intro-panel h1 { font-size: 22px; }
-  .intro-panel .lead { font-size: 14px; }
-  .intro-panel .group-grid {
-    position: static;
-    margin-top: 14px;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 12px;
-  }
-
-  /* Mengajari Fauna (5 Kelompok) */
-  .q-bubble {
-    position: relative;
-    left: auto;
-    top: auto;
-    width: 100%;
-    height: auto;
-    padding: 14px 72px 14px 14px;
-  }
-  .q-bubble strong { font-size: 18px; }
-  .q-bubble span { font-size: 13.5px; }
-  .q-count {
-    right: 10px;
-    top: 10px;
-    min-width: 52px;
-    height: 30px;
-    font-size: 15px;
-  }
-
-  .teach-panel {
-    position: static;
-    width: 100%;
-    height: auto;
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .q-image {
-    position: static;
-    transform: none;
-    width: 100%;
-    max-width: 340px;
-    height: 240px;
-    margin: 0 auto;
-  }
-  .choices {
-    position: static;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .choice {
-    flex: 1 1 calc(50% - 8px);
-    min-width: 110px;
-    max-width: 170px;
-    width: auto;
-    height: 44px;
-    font-size: 16px;
-  }
-
-  /* Pemindai Multiclass */
-  .class-chip {
-    position: static;
-    width: auto;
-    min-width: 130px;
-    height: 40px;
-    padding: 0 16px;
-    font-size: 17px;
-  }
-  .class-cap {
-    position: static;
-    width: 100%;
-    height: auto;
-    padding: 10px 14px;
-    font-size: 14px;
-    text-align: center;
-  }
-
-  /* Rekap Multiclass Tabs */
-  .tabs.mc-tabs {
-    position: static;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .mc-tabs .tab {
-    flex: 1 1 calc(33.33% - 8px);
-    min-width: 96px;
-    height: 40px;
-    padding: 0 10px;
-    font-size: 15px;
-  }
+@media (max-width: 42rem) {
+  .q-image { height: clamp(8.5rem, 34svh, 20rem); }
+  .choice { flex-basis: min(100%, 6.25rem); }
 }
