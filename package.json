@@ -1,0 +1,17 @@
+{
+  "name": "fauna-ai-quest",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "npm run test:unit && npm run test:integration && npm run test:e2e",
+    "test:unit": "node --test tests/unit/similarity.test.cjs",
+    "test:integration": "node --test tests/integration/classification.test.cjs",
+    "test:e2e": "playwright test",
+    "test:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

@@ -29,3 +29,7 @@ temp/
 .env.*
 
 DESIGN_SYSTEM.md
+# Automatic testing
+node_modules/
+playwright-report/
+test-results/
