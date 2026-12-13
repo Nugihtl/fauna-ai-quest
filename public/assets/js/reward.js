@@ -9,9 +9,10 @@
     { minimum: 0, stars: 1, xp: 20 }
   ];
   var PER_PAGE = 5;
-  var accuracyFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
+  var numberFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
   var mission = null;
   var page = 0;
+  var submitting = false;
 
   function byId(id) { return document.getElementById(id); }
   function setText(id, text) { byId(id).textContent = text; }
@@ -19,6 +20,15 @@
   var list = byId('reward-list');
   var pager = byId('reward-pager');
   var rowTemplate = byId('reward-row');
+  var finishButtons = document.querySelectorAll('[data-reward-finish]');
+  var submissionStatuses = document.querySelectorAll('[data-kabiru-submission-status]');
+
+  function renderSubmissionStatus() {
+    var message = mission.submissionMessage;
+    if (submitting && !message) message = 'Kabiru masih memproses skor misi sebelumnya.';
+    submissionStatuses.forEach(function (status) { status.textContent = message; });
+    finishButtons.forEach(function (button) { button.disabled = submitting || Boolean(message); });
+  }
 
   function saveProgress(id) {
     if (mission.onNavigate) mission.onNavigate(id, page);
@@ -87,13 +97,14 @@
 
   function show(result, screen, savedPage) {
     if (result.details.length === 0) return;
-    mission = result;
+    var correct = result.details.filter(function (item) { return item.correct; }).length;
+    mission = Object.assign({}, result, { correctCount: correct, submissionMessage: '' });
+    renderSubmissionStatus();
     var tier = TIERS.find(function (entry) { return result.accuracy >= entry.minimum; });
-    var accuracy = accuracyFormat.format(result.accuracy) + '%';
+    var accuracy = numberFormat.format(result.accuracy) + '%';
     var xp = '+' + tier.xp + ' XP';
     var starCount = tier.stars + ' dari ' + TIERS.length;
     var total = result.details.length;
-    var correct = result.details.filter(function (item) { return item.correct; }).length;
     var stars = byId('reward-stars');
 
     setText('reward-accuracy', accuracy);
@@ -141,13 +152,46 @@
     showScreen('screen-reward', 'reward-show-details');
   });
 
+  async function submitKabiruScore(kabiru) {
+    if (submitting || mission.submissionMessage) return;
+
+    var completedMission = mission;
+    submitting = true;
+    completedMission.submissionMessage = 'Mengirim skor ke Kabiru…';
+    renderSubmissionStatus();
+
+    try {
+      var result = await kabiru.complete({
+        rawScore: completedMission.correctCount,
+        rawMax: completedMission.details.length,
+        unit: 'foto'
+      });
+      var finalScore = numberFormat.format(result.finalScore);
+      completedMission.submissionMessage = result.isPreview
+        ? 'Skor simulasi Kabiru ' + finalScore + '. EXP akun belum tercatat.'
+        : 'Skor Kabiru ' + finalScore + ' · +' + numberFormat.format(result.expEarned) + ' EXP';
+    } catch {
+      completedMission.submissionMessage = 'Penyimpanan skor belum terkonfirmasi. Periksa hasil di Kabiru.';
+    } finally {
+      submitting = false;
+      if (mission) renderSubmissionStatus();
+    }
+  }
+
   function finishMission() {
+    if (!mission) return;
+    var kabiru = window.Kabiru;
+    if (kabiru && typeof kabiru.complete === 'function') {
+      void submitKabiruScore(kabiru);
+      return;
+    }
+
     document.dispatchEvent(new CustomEvent('fauna:exit'));
     window.showFaunaScreen('mode');
     document.querySelector('[data-mode]').focus({ preventScroll: true });
   }
 
-  document.querySelectorAll('[data-reward-finish]').forEach(function (button) {
+  finishButtons.forEach(function (button) {
     button.addEventListener('click', finishMission);
   });
 
