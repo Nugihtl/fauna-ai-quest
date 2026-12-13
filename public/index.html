@@ -6,11 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fauna AI Quest</title>
   <link rel="stylesheet" href="assets/css/tokens.css">
-  <link rel="stylesheet" href="assets/css/opening.css?v=3">
-  <link rel="stylesheet" href="assets/css/binary.css?v=17">
-  <link rel="stylesheet" href="assets/css/multiclass.css?v=5">
+  <link rel="stylesheet" href="assets/css/opening.css?v=6">
+  <link rel="stylesheet" href="assets/css/binary.css?v=22">
+  <link rel="stylesheet" href="assets/css/multiclass.css?v=7">
   <link rel="stylesheet" href="assets/css/popup.css?v=2">
-  <link rel="stylesheet" href="assets/css/reward.css?v=3">
+  <link rel="stylesheet" href="assets/css/reward.css?v=4">
 </head>
 
 <body>
@@ -330,10 +330,10 @@
       <!-- Layar 3: Mengajari Fauna (Pelabelan) -->
       <section class="screen" id="s-teach" data-step="3">
         <div class="teach-scene">
-          <div class="bubble teach-dialog">
-            <p data-training-hint role="status"></p>
-          </div>
           <div class="teach-status">
+            <div class="bubble teach-dialog">
+              <p data-training-hint role="status"></p>
+            </div>
             <div class="teach-robot" id="teach-robot"></div>
             <div class="learn-count" id="learn-count" data-training-count></div>
           </div>
@@ -352,7 +352,7 @@
             </svg>
             Kembali
           </button>
-          <button type="button" class="btn-next" id="s-finish-basic" data-training-finish-basic hidden>
+          <button type="button" class="btn-next" id="s-finish-training" data-training-finish hidden>
             Lanjut <span class="arrow" aria-hidden="true">→</span>
           </button>
         </div>
@@ -471,18 +471,15 @@
           </div>
           <div class="result-row" id="result-row"></div>
           <div class="pager" id="pager"></div>
-          <div class="reasons" id="reasons"></div>
-          <p class="note" id="s-learning-note" hidden></p>
+          <div class="reasons" id="reasons" hidden>
+            <h3>Mengapa Fauna masih melakukan kesalahan?</h3>
+            <ul>
+              <li data-label-errors hidden>Label data kurang tepat</li>
+              <li>Variasi data masih terbatas</li>
+            </ul>
+          </div>
         </div>
         <div class="screen-actions">
-          <button type="button" class="btn-back" data-go="predict">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
-              stroke-linecap="round" stroke-linejoin="round">
-              <path d="M19 12H5" />
-              <path d="M12 19l-7-7 7-7" />
-            </svg>
-            Kembali
-          </button>
           <button type="button" class="btn-back" id="btn-retrain">Perbaiki dan Latih Ulang</button>
           <button type="button" class="btn-next" id="btn-binary-reward">Lanjut <span class="arrow"
               aria-hidden="true">→</span></button>
@@ -536,7 +533,10 @@
           </div>
         </div>
         <div class="panel teach-panel">
-          <div class="q-image"><img id="mc-q-img" src="" alt=""></div>
+          <figure class="q-example">
+            <div class="q-image"><img id="mc-q-img" src="" alt=""></div>
+            <figcaption id="mc-q-name"></figcaption>
+          </figure>
           <div class="choices" id="mc-choices"></div>
         </div>
         <div class="screen-actions">
@@ -548,7 +548,7 @@
             </svg>
             Kembali
           </button>
-          <button type="button" class="btn-next" id="mc-finish-basic" data-training-finish-basic hidden>
+          <button type="button" class="btn-next" id="mc-finish-training" data-training-finish hidden>
             Lanjut <span class="arrow" aria-hidden="true">→</span>
           </button>
         </div>
@@ -662,18 +662,15 @@
           </div>
           <div class="result-row" id="mc-result-row"></div>
           <div class="pager" id="mc-pager"></div>
-          <div class="reasons" id="mc-reasons"></div>
-          <p class="note" id="mc-learning-note" hidden></p>
+          <div class="reasons" id="mc-reasons" hidden>
+            <h3>Mengapa Fauna masih melakukan kesalahan?</h3>
+            <ul>
+              <li data-label-errors hidden>Label data kurang tepat</li>
+              <li>Variasi data masih terbatas</li>
+            </ul>
+          </div>
         </div>
         <div class="screen-actions">
-          <button type="button" class="btn-back" data-mc-go="predict">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
-              stroke-linecap="round" stroke-linejoin="round">
-              <path d="M19 12H5" />
-              <path d="M12 19l-7-7 7-7" />
-            </svg>
-            Kembali
-          </button>
           <button type="button" class="btn-back" id="mc-btn-retrain">Perbaiki dan Latih Ulang</button>
           <button type="button" class="btn-next" id="btn-multiclass-reward">Lanjut <span class="arrow"
               aria-hidden="true">→</span></button>
@@ -703,7 +700,7 @@
           <dl class="reward-facts">
             <div><dt>Tebakan benar</dt><dd id="reward-correct"></dd></div>
             <div><dt>Mode</dt><dd id="reward-mode"></dd></div>
-            <div><dt>Tingkat</dt><dd id="reward-level"></dd></div>
+            <div><dt>Foto berlabel</dt><dd id="reward-training-count"></dd></div>
           </dl>
           <div class="reward-actions">
             <button type="button" class="btn-back" id="reward-show-details">Lihat Rincian</button>
@@ -725,7 +722,7 @@
                 <div><dt>Akurasi Prediksi</dt><dd id="reward-details-accuracy"></dd></div>
                 <div class="reward-details-xp"><dt>XP Diperoleh</dt><dd id="reward-details-xp"></dd></div>
                 <div><dt>Mode</dt><dd id="reward-details-mode"></dd></div>
-                <div><dt>Tingkat</dt><dd id="reward-details-level"></dd></div>
+                <div><dt>Foto berlabel</dt><dd id="reward-details-training-count"></dd></div>
               </dl>
             </div>
             <div class="reward-details-results">
@@ -777,14 +774,15 @@
   </div>
 
   <script src="assets/js/features.js?v=2"></script>
-  <script src="assets/js/dataset.js?v=4"></script>
+  <script src="assets/js/dataset.js?v=5"></script>
   <script src="assets/js/similarity.js?v=2"></script>
-  <script src="assets/js/popup.js?v=3"></script>
-  <script src="assets/js/opening.js?v=5"></script>
-  <script src="assets/js/training.js?v=5"></script>
-  <script src="assets/js/reward.js?v=3"></script>
-  <script src="assets/js/binary.js?v=27"></script>
-  <script src="assets/js/multiclass.js?v=20"></script>
+  <script src="assets/js/progress.js?v=1"></script>
+  <script src="assets/js/popup.js?v=4"></script>
+  <script src="assets/js/opening.js?v=6"></script>
+  <script src="assets/js/training.js?v=7"></script>
+  <script src="assets/js/reward.js?v=5"></script>
+  <script src="assets/js/binary.js?v=30"></script>
+  <script src="assets/js/multiclass.js?v=24"></script>
 </body>
 
 </html>

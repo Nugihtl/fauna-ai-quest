@@ -315,6 +315,16 @@
   font-size: 0.75rem;
 }
 
+@media (min-width: 56rem) and (max-height: 60rem) {
+  .reward-details-sidebar .reward-robot { --robot-size: min(7rem, 13svh); }
+  .reward-details-facts > div { padding-block: 0.375rem; }
+  .reward-list { gap: 0.375rem; margin-block: 0.5rem; }
+  .reward-row {
+    grid-template-columns: auto clamp(3rem, 6svh, 4.5rem) minmax(0, 1fr) auto;
+    padding-block: 0.25rem;
+  }
+}
+
 @media (max-width: 46rem) {
   .reward-details-layout { grid-template-columns: minmax(0, 1fr); }
   .reward-details-sidebar {

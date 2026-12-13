@@ -20,9 +20,14 @@
   var pager = byId('reward-pager');
   var rowTemplate = byId('reward-row');
 
+  function saveProgress(id) {
+    if (mission.onNavigate) mission.onNavigate(id, page);
+  }
+
   function showScreen(id, focusId) {
     window.showFaunaScreen(id);
     byId(focusId).focus({ preventScroll: true });
+    saveProgress(id);
   }
 
   function renderPage() {
@@ -78,10 +83,9 @@
       return button;
     });
     pager.replaceChildren.apply(pager, items);
-    page = 0;
   }
 
-  function show(result) {
+  function show(result, screen, savedPage) {
     if (result.details.length === 0) return;
     mission = result;
     var tier = TIERS.find(function (entry) { return result.accuracy >= entry.minimum; });
@@ -98,17 +102,23 @@
     stars.setAttribute('aria-label', 'Bintang ' + starCount);
     setText('reward-correct', correct + ' dari ' + total);
     setText('reward-mode', result.mode);
-    setText('reward-level', result.trainingLevel || starCount);
+    setText('reward-training-count', result.trainingCount);
 
     setText('reward-test-count', total);
     setText('reward-details-accuracy', accuracy);
     setText('reward-details-xp', xp);
     setText('reward-details-mode', result.mode);
-    setText('reward-details-level', result.trainingLevel || starCount);
+    setText('reward-details-training-count', result.trainingCount);
     setText('reward-tally-correct', correct + ' Benar');
     setText('reward-tally-wrong', (total - correct) + ' Salah');
     setupPager();
-    showScreen('screen-reward', 'reward-title');
+    page = Math.min(savedPage || 0, Math.ceil(total / PER_PAGE) - 1);
+    if (screen === 'screen-reward-details') {
+      renderPage();
+      showScreen('screen-reward-details', 'reward-details-title');
+    } else {
+      showScreen('screen-reward', 'reward-title');
+    }
   }
 
   pager.addEventListener('click', function (event) {
@@ -117,6 +127,7 @@
     page = button.dataset.page === undefined
       ? page + Number(button.dataset.direction) : Number(button.dataset.page);
     renderPage();
+    saveProgress('screen-reward-details');
     if (button.disabled) pager.querySelector('[aria-current="page"]').focus();
   });
 

@@ -104,7 +104,7 @@
   function confirmExit(onExit, onStay) {
     open({
       title: 'Keluar dari Misi?',
-      lines: ['Progres tidak disimpan jika kamu keluar', 'sekarang.'],
+      lines: ['Progres misi ini akan dihapus jika kamu keluar.'],
       buttons: [
         { label: 'Keluar', ghost: true, onClick: onExit },
         { label: 'Lanjut', onClick: onStay }

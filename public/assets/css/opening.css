@@ -7,7 +7,10 @@
 
 * { box-sizing: border-box; }
 
-html { scroll-padding-top: 7rem; }
+html {
+  scrollbar-width: none;
+  scroll-padding-top: 7rem;
+}
 
 body {
   margin: 0;
@@ -157,7 +160,7 @@ button:focus-visible {
 .screen.is-visible,
 .screen.active {
   display: grid;
-  animation: rise 0.35s ease both;
+  animation: screen-fade 0.35s ease both;
 }
 
 .panel {
@@ -361,9 +364,35 @@ button:focus-visible {
 
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 
+@keyframes screen-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @keyframes rise {
   from { opacity: 0; transform: translateY(0.625rem); }
   to { opacity: 1; transform: none; }
+}
+
+@media (min-width: 56rem) {
+  :root {
+    font-size: 85%;
+    --page-pad: clamp(0.75rem, 2.5vw, 2.75rem);
+    --layout-gap: clamp(0.5rem, 1.5svh, 1.25rem);
+    --panel-pad: clamp(0.625rem, 1.75svh, 1.5rem);
+  }
+
+  .screen { padding-block: var(--panel-pad); }
+  .bubble { padding: min(1.25rem, var(--panel-pad)); }
+  .robot-welcome { max-width: min(14rem, 22svh); }
+  .mode-intro { grid-template-columns: clamp(4rem, 15svh, 10rem) minmax(0, 1fr); }
+  .mode-card { gap: var(--layout-gap); }
+  .mode-art { height: clamp(4rem, 13svh, 8rem); }
+}
+
+@media (min-width: 56rem) and (max-height: 38rem) {
+  .topbar,
+  .screen { padding-block: 0.5rem; }
 }
 
 @media (max-width: 50rem) {

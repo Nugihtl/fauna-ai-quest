@@ -2,18 +2,23 @@
   'use strict';
 
   var dataset = window.FaunaDataset;
-  var basicCount = dataset.ORDERED_ANIMALS.length;
-  var completeCount = basicCount * 2;
-  function getSamples(firstOrder) {
+  var minimumCount = dataset.ORDERED_ANIMALS.length;
+  var totalCount = minimumCount * 2;
+
+  function getSamples() {
     var samples = dataset.getSampleImages(false);
-    var rounds = firstOrder === 2 ? [2] : [1, 2];
-    return rounds.flatMap(function (order) {
+    return [1, 2].flatMap(function (order) {
       return dataset.shuffleCopy(samples.filter(function (item) { return item.order === order; }));
     });
   }
 
-  function restoreSecondRound(samples) {
-    return samples.length === basicCount ? samples.concat(getSamples(2)) : samples;
+  function getLabeledSamples(samples, labels) {
+    return samples.filter(function (item) { return Object.hasOwn(labels, item.id); });
+  }
+
+  function getSampleTruth(samples) {
+    var ids = new Set(samples.map(function (item) { return item.id; }));
+    return dataset.getSampleImages(true).filter(function (item) { return ids.has(item.id); });
   }
 
   function isComplete(samples, labels) {
@@ -22,80 +27,54 @@
     });
   }
 
-  function describe(level) {
-    return level === 'basic' ? 'Dasar (' + basicCount + ' gambar)' : 'Lengkap (' + completeCount + ' gambar)';
+  function canAnalyze(count) {
+    return count >= minimumCount;
   }
 
-  function canFinishBasic(count) {
-    return count >= basicCount && count < completeCount;
-  }
-
-  function updateProgress(screen, count, level) {
+  function updateProgress(screen, count) {
     var counter = screen.querySelector('[data-training-count]');
     var hint = screen.querySelector('[data-training-hint]');
-    var finishBasic = screen.querySelector('[data-training-finish-basic]');
-    counter.textContent = count + '/' + completeCount;
-    counter.dataset.progress = count < basicCount ? 'learning' : count < completeCount ? 'basic' : 'complete';
-    if (finishBasic) finishBasic.hidden = !canFinishBasic(count);
+    var finish = screen.querySelector('[data-training-finish]');
+    var ready = canAnalyze(count);
+    counter.textContent = count + '/' + totalCount;
+    counter.dataset.progress = ready ? (count === totalCount ? 'complete' : 'ready') : 'learning';
+    if (finish) finish.hidden = !ready;
 
-    var message = 'Labeli minimal ' + basicCount + ' gambar agar aku bisa belajar.';
-    if (count >= completeCount) {
-      message = 'Semua ' + completeCount + ' gambar sudah diberi label. Yuk, lihat hasil belajarku!';
-    } else if (count >= basicCount) {
-      message = level === 'basic'
-        ? 'Kamu bisa lanjut ke analisis atau mengajariku hingga ' + completeCount + ' gambar agar aku bisa mengenali hewan dengan lebih baik.'
-        : 'Sudah ' + basicCount + ' gambar! Lengkapi hingga ' + completeCount + ' agar aku bisa mengenali hewan dengan lebih baik.';
+    var message = 'Labeli minimal ' + minimumCount + ' gambar agar aku bisa belajar.';
+    if (count === totalCount) {
+      message = 'Semua ' + totalCount + ' gambar sudah diberi label. Yuk, lihat hasil belajarku!';
+    } else if (ready) {
+      message = 'Lanjut untuk menganalisis ' + count + ' gambar berlabel, atau tambahkan label hingga ' + totalCount + ' gambar.';
     }
     if (hint.textContent !== message) hint.textContent = message;
   }
 
-  function finishBasic(state) {
-    var firstRound = state.sessionSamples.filter(function (item) { return item.order === 1; });
-    if (!canFinishBasic(Object.keys(state.labels).length) || !isComplete(firstRound, state.labels)) return false;
-
-    state.sessionSamples = firstRound;
-    state.labels = Object.fromEntries(firstRound.map(function (item) {
-      return [item.id, state.labels[item.id]];
-    }));
-    state.level = 'basic';
-    state.teachIndex = firstRound.length;
-    state.evaluation = null;
-    return true;
-  }
-
-  function offerBasicFinish(state, onFinish) {
-    if (state.level !== 'complete' || !canFinishBasic(Object.keys(state.labels).length)) return false;
+  function offerFinish(count, onFinish) {
+    if (count <= minimumCount || count >= totalCount) return false;
     window.FaunaDialog.open({
-      title: 'Akhiri Pelabelan sebagai Dasar?',
-      lines: ['Analisis akan memakai 25 gambar pertama. Label pada Foto 2 yang sudah kamu isi akan dihapus.'],
+      title: 'Lanjut ke Analisis?',
+      lines: ['Fauna akan belajar dari semua ' + count + ' gambar yang sudah kamu labeli.'],
       buttons: [
         { label: 'Tetap Melabeli', ghost: true },
-        { label: 'Analisis 25 Gambar', onClick: function () {
-          onFinish();
-        } }
+        { label: 'Analisis ' + count + ' Gambar', onClick: onFinish }
       ]
     });
     return true;
   }
 
-  function updateLearningNote(note, level, accuracy, modeReason) {
-    var reasons = [];
-    if (level === 'basic' && accuracy < 75) {
-      reasons.push('Akurasi di tingkat Dasar masih di bawah 75%.');
-    }
-    if (modeReason) reasons.push(modeReason);
-    note.hidden = reasons.length === 0;
-    note.textContent = reasons.length ? 'AI belum belajar sempurna. ' + reasons.join(' ') : '';
+  function updateLearningNote(note, wrongCount, evaluation) {
+    note.hidden = wrongCount === 0;
+    note.querySelector('[data-label-errors]').hidden = evaluation.correctSampleLabels === evaluation.totalSamples;
   }
 
   window.FaunaTraining = {
     getSamples: getSamples,
-    restoreSecondRound: restoreSecondRound,
+    getLabeledSamples: getLabeledSamples,
+    getSampleTruth: getSampleTruth,
     isComplete: isComplete,
-    describe: describe,
+    canAnalyze: canAnalyze,
     updateProgress: updateProgress,
-    offerBasicFinish: offerBasicFinish,
-    finishBasic: finishBasic,
+    offerFinish: offerFinish,
     updateLearningNote: updateLearningNote
   };
 })();

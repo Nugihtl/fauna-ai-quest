@@ -11,6 +11,7 @@
   var exitModal = document.getElementById("modal");
   var modalCancel = document.getElementById("modal-cancel");
   var modalOk = document.getElementById("modal-ok");
+  var progress = window.FaunaProgress;
 
   /* ---------- Stepper 1..9 ---------- */
   function renderStepper(active) {
@@ -40,6 +41,7 @@
     var step = stepMap[name] || (active && Number(active.dataset.step));
     if (step) renderStepper(step);
     window.scrollTo(0, 0);
+    if (name === "welcome" || name === "mode") progress.save({ screen: name });
   }
   window.showFaunaScreen = show;
 
@@ -108,10 +110,23 @@
   });
 
   /* ---------- Mulai ---------- */
-  renderStepper(1);
-  show("intro");
-  // Layar 1 (latar saja) tampil sebentar, lalu sambutan masuk
-  setTimeout(function () {
-    if (current === "intro") show("welcome");
-  }, 1200);
+  document.addEventListener("fauna:exit", progress.clear);
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var saved = progress.load();
+    if (saved) {
+      if (saved.screen === "welcome" || saved.screen === "mode") {
+        show(saved.screen);
+        return;
+      }
+      if (!document.dispatchEvent(new CustomEvent("fauna:resume", { detail: saved, cancelable: true }))) return;
+      progress.clear();
+    }
+
+    renderStepper(1);
+    show("intro");
+    setTimeout(function () {
+      if (current === "intro") show("welcome");
+    }, 1200);
+  });
 })();

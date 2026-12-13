@@ -1,7 +1,7 @@
 /* ==========================================================
    Fauna AI Quest — Mode Kelompokkan (Class Prototype Similarity)
    - 5 kelas vertebrata: Mamalia, Aves, Reptil, Amfibi, Pisces
-   - 25 atau 50 foto contoh diberi label ke salah satu dari 5 kelas
+   - 25–50 foto contoh diberi label ke salah satu dari 5 kelas
    - 5 prototipe kelas dibentuk dari label siswa
    - 25 foto uji (foto 3) diprediksi & dievaluasi terpisah
    ========================================================== */
@@ -12,6 +12,7 @@
   var FF = window.FaunaFeatures;
   var FS = window.FaunaSimilarity;
   var Training = window.FaunaTraining;
+  var Progress = window.FaunaProgress;
 
   if (!FD || !FF || !FS) {
     console.error('FaunaDataset, FaunaFeatures, atau FaunaSimilarity belum dimuat.');
@@ -23,11 +24,12 @@
   var MASTER_TESTS = FD.getTestImages(false);     // tanpa classId, tidak dimutasi
 
   var state = {
-    level: null,
     sessionSamples: [],
     sessionTests: [],   // urutan acak 25 foto uji untuk sesi aktif
     labels: {},         // imageId -> classId ('mamalia'|'aves'|'reptil'|'amfibi'|'pisces')
     teachIndex: 0,
+    scanIndex: 0,
+    recapTab: CLASS_IDS[0],
     teachReady: false,
     evaluation: null,
     page: 0,
@@ -35,13 +37,15 @@
   };
 
   function resetSessionData() {
-    state.level = null;
     state.sessionSamples = [];
     state.sessionTests = [];
     state.labels = {};
     state.teachIndex = 0;
+    state.scanIndex = 0;
+    state.recapTab = CLASS_IDS[0];
     state.teachReady = false;
     state.evaluation = null;
+    state.page = 0;
   }
 
   var scanToken = 0;
@@ -94,22 +98,28 @@
   }
 
   /* ---------- Navigasi Layar Kelompokkan ---------- */
-  function go(name) {
+  function saveProgress(changes) {
+    Progress.saveMission('kelompokkan', currentScreen, state, changes);
+  }
+
+  function go(name, restoring) {
     if (!state.active) return;
     scanToken++;
+    if (!restoring) state.scanIndex = 0;
     currentScreen = name;
     window.showFaunaScreen('mc-' + name);
 
     var initMap = {
       intro: initIntro,
       teach: initTeach,
-      thanks: function () { Training.updateProgress($('#mc-thanks'), state.sessionSamples.length, state.level); },
+      thanks: function () { Training.updateProgress($('#mc-thanks'), Object.keys(state.labels).length); },
       check: initCheck,
       recap: initRecap,
       predict: initPredict,
       results: initResults
     };
-    if (initMap[name]) initMap[name]();
+    if (initMap[name]) initMap[name](restoring);
+    if (currentScreen === name) saveProgress();
   }
 
   /* ---------- Layar 2: Intro (Kenali 5 Kelompok) ---------- */
@@ -138,6 +148,7 @@
     if (state.teachIndex >= state.sessionSamples.length - 1) {
       if (!Training.isComplete(state.sessionSamples, state.labels)) {
         state.teachIndex = state.sessionSamples.findIndex(function (s) { return !state.labels[s.id]; });
+        saveProgress();
         showQuestion(false);
         toast('Masih ada contoh yang belum dilabeli.');
         return;
@@ -163,12 +174,10 @@
       var item = state.sessionSamples[state.teachIndex];
       if (!item) return;
       state.teachReady = false;
-      if (item.order === 2 && state.level === 'basic') {
-        state.level = 'complete';
-        state.evaluation = null;
-      }
       state.labels[item.id] = cid;
-      Training.updateProgress($('#mc-teach'), Object.keys(state.labels).length, state.level);
+      state.evaluation = null;
+      saveProgress({ teachIndex: state.teachIndex + 1 });
+      Training.updateProgress($('#mc-teach'), Object.keys(state.labels).length);
 
       $$('#mc-choices .choice').forEach(function (x) { x.classList.toggle('sel', x === b); });
 
@@ -183,20 +192,21 @@
     if (state.teachIndex >= state.sessionSamples.length) {
       state.teachIndex = state.sessionSamples.length - 1;
     }
-    state.sessionSamples = Training.restoreSecondRound(state.sessionSamples);
     setupChoices();
-    Training.updateProgress($('#mc-teach'), Object.keys(state.labels).length, state.level);
+    Training.updateProgress($('#mc-teach'), Object.keys(state.labels).length);
     showQuestion(true);
   }
 
   function showQuestion(instant) {
     var item = state.sessionSamples[state.teachIndex];
     var img = $('#mc-q-img');
+    var caption = $('#mc-q-name');
 
     var apply = function () {
       if (img && item) {
         img.src = item.src;
         img.alt = item.displayName;
+        caption.textContent = item.displayName;
         img.classList.remove('swap');
       }
       $$('#mc-choices .choice').forEach(function (b) {
@@ -245,12 +255,12 @@
 
     clear();
     cards.forEach(function (c) { c.style.transition = 'none'; });
-    place(-1);
+    place(Math.min(state.scanIndex, items.length) - 1);
     void track.offsetWidth;
     cards.forEach(function (c) { c.style.transition = ''; });
     await wait(280);
 
-    for (var i = 0; i < items.length; i++) {
+    for (var i = state.scanIndex; i < items.length; i++) {
       if (token !== scanToken) return;
       place(i);
       await wait(550);
@@ -268,6 +278,8 @@
 
       await wait(dwell);
       if (token !== scanToken) return;
+      state.scanIndex = i + 1;
+      saveProgress();
       clear();
       await wait(150);
     }
@@ -280,7 +292,7 @@
     runScan(
       'mc-check',
       'recap',
-      state.sessionSamples,
+      Training.getLabeledSamples(state.sessionSamples, state.labels),
       function (it) { return className(state.labels[it.id]); },
       function (it, cText) {
         return it.displayName + ' kamu labeli sebagai ' + cText + '.';
@@ -290,7 +302,7 @@
   }
 
   /* ---------- Layar 5: Rekap Data Dipelajari (5 Tab) ---------- */
-  function initRecap() {
+  function initRecap(restoring) {
     var tabs = $('#mc-tabs');
     if (tabs && tabs.children.length === 0) {
       tabs.innerHTML = FD.CLASSES.map(function (c, i) {
@@ -298,13 +310,16 @@
       }).join('');
       tabs.addEventListener('click', function (e) {
         var t = e.target.closest('.tab');
-        if (t) setTab(t.dataset.tab);
+        if (!t) return;
+        setTab(t.dataset.tab);
+        saveProgress();
       });
     }
-    setTab(CLASS_IDS[0]);
+    setTab(restoring && CLASS_IDS.includes(state.recapTab) ? state.recapTab : CLASS_IDS[0]);
   }
 
   function setTab(cid) {
+    state.recapTab = cid;
     $$('#mc-tabs .tab').forEach(function (t) {
       t.classList.toggle('active', t.dataset.tab === cid);
     });
@@ -328,13 +343,11 @@
 
   /* ---------- Prototipe & Prediksi 5 Kelas (Tanpa trueClass) ---------- */
   function runMulticlassPrediction() {
-    if (!Training.isComplete(state.sessionSamples, state.labels)) {
-      toast('Labeli semua ' + state.sessionSamples.length + ' gambar contoh terlebih dahulu.');
-      return false;
-    }
+    var samples = Training.getLabeledSamples(state.sessionSamples, state.labels);
+    if (!Training.canAnalyze(samples.length)) return false;
 
     var built = FS.buildClassPrototypes(
-      state.sessionSamples,
+      samples,
       state.labels,
       CLASS_IDS,
       function (id) { return FF.get(id); }
@@ -357,7 +370,7 @@
       predictionsByTestId[t.id] = FS.predictImage(t.features, built.prototypes);
     }
 
-    var sampleWithTruth = FD.getSampleImages(true, state.level);
+    var sampleWithTruth = Training.getSampleTruth(samples);
     var testWithTruth = FD.getTestImages(true);
     state.evaluation = FS.evaluateMulticlass(
       sampleWithTruth,
@@ -372,6 +385,7 @@
   /* ---------- Layar 7: Fauna Menebak 25 Foto Uji ---------- */
   function initPredict() {
     if (!runMulticlassPrediction()) {
+      state.teachIndex = 0;
       go('teach');
       return;
     }
@@ -406,21 +420,23 @@
     return v.toFixed(1).replace('.', ',').replace(',0', '') + '%';
   }
 
-  function initResults() {
+  function initResults(restoring) {
     if (!state.evaluation && !runMulticlassPrediction()) {
       go('teach');
       return;
     }
 
     var ev = state.evaluation;
-    state.page = 0;
+    var correct = ev.correctPredictions;
+    var wrong = ev.totalTest - correct;
+    state.page = restoring ? Math.min(state.page, Math.ceil(ev.totalTest / PER_PAGE) - 1) : 0;
 
     var btnRetrain = $('#mc-btn-retrain');
     if (btnRetrain) btnRetrain.hidden = ev.predictionAccuracy === 100;
 
     var sub = $('#mc-result-sub');
     if (sub) {
-      sub.textContent = Training.describe(state.level) + ' • ' + ev.totalTest + ' foto uji.';
+      sub.textContent = 'Fauna AI sudah menyelesaikan ' + ev.totalTest + ' prediksi.';
     }
 
     var sv = $('#mc-score-value');
@@ -429,42 +445,9 @@
       sv.className = 'score-value ' + (ev.predictionAccuracy >= 75 ? '' : ev.predictionAccuracy >= 50 ? 'mid' : 'low');
     }
 
-    var sl = $('#mc-results .score-label');
-    if (sl) {
-      sl.textContent = 'Akurasi Prediksi Fauna • Ketepatan Label Siswa: ' + fmtPct(ev.labelAccuracy) + ' (' + ev.correctSampleLabels + '/' + ev.totalSamples + ')';
-    }
-
-    var chipOk = $('#mc-chip-ok');
-    if (chipOk) chipOk.textContent = ev.correctPredictions + ' Prediksi Benar';
-
-    var chipBad = $('#mc-chip-bad');
-    if (chipBad) {
-      chipBad.textContent = ev.wrongPredictions + ' Salah' + (ev.unclassifiedCount ? ' • ' + ev.unclassifiedCount + ' Unclassified' : '');
-    }
-
-    var reasons = $('#mc-reasons');
-    if (reasons) {
-      var perClassSummary = CLASS_IDS.map(function (cid) {
-        var st = ev.perClass[cid];
-        return className(cid) + ': <b>' + st.correct + '/' + st.total + '</b>';
-      }).join(' • ');
-
-      reasons.innerHTML =
-        '<h4>Ketepatan Tiap Kelas (dari 5 foto uji per kelas)</h4>' +
-        '<ul>' +
-        '<li>' + perClassSummary + '</li>' +
-        '<li>Ketepatan label contohmu (' + ev.correctSampleLabels + '/' + ev.totalSamples + ') memengaruhi prototipe setiap kelas.</li>' +
-        '</ul>';
-    }
-
-    var hardest = CLASS_IDS.reduce(function (lowest, cid) {
-      return ev.perClass[cid].correct < ev.perClass[lowest].correct ? cid : lowest;
-    });
-    var hardestScore = ev.perClass[hardest];
-    var hardClass = hardestScore.correct <= 3
-      ? 'Kelompok tersulit, ' + className(hardest) + ', hanya benar ' + hardestScore.correct + ' dari ' + hardestScore.total + ' foto.'
-      : '';
-    Training.updateLearningNote($('#mc-learning-note'), state.level, ev.predictionAccuracy, hardClass);
+    $('#mc-chip-ok').textContent = correct + ' Benar';
+    $('#mc-chip-bad').textContent = wrong + ' Salah';
+    Training.updateLearningNote($('#mc-reasons'), wrong, ev);
     renderPage();
   }
 
@@ -506,12 +489,26 @@
   }
 
   /* ---------- Event Bindings ---------- */
-  function finishBasic() {
-    if (currentScreen === 'teach' && Training.finishBasic(state)) go('check');
+  function finishTraining() {
+    if (currentScreen === 'teach' && Training.canAnalyze(Object.keys(state.labels).length)) go('check');
   }
 
-  function offerBasicFinish() {
-    return currentScreen === 'teach' && Training.offerBasicFinish(state, finishBasic);
+  function offerFinish() {
+    return currentScreen === 'teach' && Training.offerFinish(Object.keys(state.labels).length, finishTraining);
+  }
+
+  function showReward(screen, page) {
+    window.FaunaReward.show({
+      accuracy: state.evaluation.predictionAccuracy,
+      mode: 'Multiclass',
+      trainingCount: state.evaluation.totalSamples,
+      details: state.evaluation.details,
+      predictedLabel: function (row) { return className(row.predictedClass); },
+      trueLabel: function (row) { return className(row.trueClass); },
+      onNavigate: function (view, rewardPage) {
+        saveProgress({ screen: view, rewardPage: rewardPage });
+      }
+    }, screen, page);
   }
 
   function setupEvents() {
@@ -519,26 +516,22 @@
       var b = e.target.closest('#mc-intro [data-mc-go], #mc-teach [data-mc-go], #mc-thanks [data-mc-go], #mc-check [data-mc-go], #mc-recap [data-mc-go], #mc-predictIntro [data-mc-go], #mc-predict [data-mc-go], #mc-results [data-mc-go]');
       if (!b || !state.active) return;
       var target = b.dataset.mcGo;
-      if (target === 'intro' && offerBasicFinish()) return;
+      if (target === 'intro' && offerFinish()) return;
       if (target === 'mode') {
         document.dispatchEvent(new CustomEvent('fauna:exit'));
         window.showFaunaScreen('mode');
         return;
       }
-      if (target === 'predict') {
-        if (!runMulticlassPrediction()) return;
-      }
       if (target === 'teach') {
         resetSessionData();
-        state.level = 'basic';
         state.sessionSamples = Training.getSamples();
       }
       go(target);
     });
 
-    $('#mc-finish-basic').addEventListener('click', finishBasic);
+    $('#mc-finish-training').addEventListener('click', finishTraining);
     document.addEventListener('fauna:beforeExit', function (event) {
-      if (offerBasicFinish()) event.preventDefault();
+      if (offerFinish()) event.preventDefault();
     });
 
     document.addEventListener('keydown', function (e) {
@@ -558,6 +551,7 @@
         if (b.dataset.page !== undefined) state.page = parseInt(b.dataset.page, 10);
         if (b.dataset.dir !== undefined) state.page += parseInt(b.dataset.dir, 10);
         renderPage();
+        saveProgress();
       });
     }
 
@@ -571,15 +565,7 @@
 
     $('#btn-multiclass-reward').addEventListener('click', function () {
       if (!state.active || currentScreen !== 'results' || !state.evaluation) return;
-
-      window.FaunaReward.show({
-        accuracy: state.evaluation.predictionAccuracy,
-        mode: 'Multiclass',
-        trainingLevel: Training.describe(state.level),
-        details: state.evaluation.details,
-        predictedLabel: function (row) { return className(row.predictedClass); },
-        trueLabel: function (row) { return className(row.trueClass); }
-      });
+      showReward();
     });
 
     document.addEventListener('fauna:mode', function (e) {
@@ -589,6 +575,28 @@
         renderRobots();
         go('intro');
       }
+    });
+
+    document.addEventListener('fauna:resume', function (e) {
+      var saved = e.detail;
+      if (saved.mode !== 'kelompokkan') return;
+      var restored = Progress.restoreMission(saved, 'intro', CLASS_IDS);
+      if (!restored) return;
+      e.preventDefault();
+
+      Object.assign(state, restored.state, { active: true });
+      renderRobots();
+      if (restored.screen.startsWith('screen-reward')) {
+        currentScreen = 'results';
+        if (runMulticlassPrediction()) {
+          showReward(restored.screen, restored.rewardPage);
+          return;
+        }
+        state.teachIndex = 0;
+        go('teach');
+        return;
+      }
+      go(restored.screen, true);
     });
 
     document.addEventListener('fauna:exit', function () {
