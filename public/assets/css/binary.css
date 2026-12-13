@@ -144,6 +144,8 @@ button.group-card:hover { transform: translateY(-3px); }
   width: 100%;
 }
 
+.screen-actions > button[hidden] { display: none; }
+
 .btn-back,
 .btn-next,
 .btn-yellow {
@@ -210,8 +212,28 @@ button.group-card:hover { transform: translateY(-3px); }
   overflow: clip;
 }
 
+.teach-dialog {
+  grid-area: 1 / 1 / 2 / -1;
+  position: relative;
+  justify-self: end;
+  max-width: min(100%, 28rem);
+}
+
+.teach-dialog::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: calc(var(--assistant-width) / 2);
+  inset-block-end: -0.4375rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  background: #fff;
+  border-inline-end: 2px solid var(--cyan-200);
+  border-block-end: 2px solid var(--cyan-200);
+  transform: translateX(50%) rotate(45deg);
+}
+
 .teach-status {
-  grid-area: 1 / 2;
+  grid-area: 2 / 2;
   display: grid;
   justify-items: center;
   gap: 0.5rem;
@@ -221,11 +243,18 @@ button.group-card:hover { transform: translateY(-3px); }
 
 .teach-track {
   --card-pitch: calc(100% + var(--layout-gap));
-  grid-area: 1 / 1;
+  grid-area: 2 / 1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--layout-gap);
+  justify-self: center;
+  width: 80%;
   min-width: 0;
+}
+
+.t-card,
+.scan-card {
+  transition: transform 0.45s cubic-bezier(0.55, 0.1, 0.25, 1), opacity 0.4s;
 }
 
 .t-card {
@@ -237,16 +266,17 @@ button.group-card:hover { transform: translateY(-3px); }
   text-align: center;
   box-shadow: 0 4px 12px rgba(0, 50, 90, 0.18);
   transform: translateX(calc(var(--card-offset, 0) * var(--card-pitch))) scale(var(--teach-scale, 1));
-  transition: transform 0.32s cubic-bezier(0.5, 0.1, 0.2, 1), opacity 0.26s;
 }
 
 .t-card img {
   display: block;
   width: 100%;
-  height: clamp(8.5rem, 38svh, 22rem);
+  height: auto;
+  aspect-ratio: 1 / 1;
   object-fit: contain;
   background: var(--blue-50);
   border-radius: var(--radius-sm);
+  transition: opacity 0.4s;
 }
 
 .t-card h3 {
@@ -260,16 +290,21 @@ button.group-card:hover { transform: translateY(-3px); }
 .t-card[aria-hidden="true"] { --teach-scale: calc(1 / var(--active-photo-scale)); }
 .t-card[aria-hidden="true"] img { opacity: 0.72; }
 
+.t-card.is-entering {
+  z-index: 2;
+  transition: transform 0.75s cubic-bezier(0.42, 0, 0.3, 1);
+}
+
+.t-card.is-entering img { transition-duration: 0.75s; }
+
 .t-card.hidden {
   opacity: 0;
   pointer-events: none;
 }
 
 .t-card.fly {
-  z-index: 1;
-  opacity: 0;
-  transform: translateX(calc(50% + var(--assistant-width) / 2 + var(--layout-gap))) scale(0.22);
-  transition: transform 0.5s cubic-bezier(0.6, 0, 0.3, 1), opacity 0.5s;
+  z-index: 3;
+  transition: none;
 }
 
 .learn-count {
@@ -281,6 +316,26 @@ button.group-card:hover { transform: translateY(-3px); }
   font-size: 1.0625rem;
   font-weight: 800;
 }
+
+.learn-count[data-progress="learning"] {
+  background: var(--red-50);
+  border-color: var(--red-75);
+  color: var(--red-500);
+}
+
+.learn-count[data-progress="basic"] {
+  background: var(--yellow-100);
+  border-color: var(--yellow-300);
+  color: var(--navy-400);
+}
+
+.learn-count[data-progress="complete"] {
+  background: var(--green-50);
+  border-color: var(--green-75);
+  color: var(--green-500);
+}
+
+.msg-panel .learn-count { width: fit-content; margin: 0.75rem auto 0; }
 
 .learn-count.bump { animation: bump 0.45s; }
 
@@ -402,7 +457,6 @@ button.group-card:hover { transform: translateY(-3px); }
   background: #fff;
   box-shadow: 0 6px 15px rgba(0, 40, 80, 0.28);
   transform: translateX(calc(var(--scan-offset, 0) * var(--scan-pitch))) scale(var(--scan-scale, 1));
-  transition: transform 0.45s cubic-bezier(0.55, 0.1, 0.25, 1), opacity 0.4s;
 }
 
 .scan-card.is-active {
@@ -729,26 +783,9 @@ button.group-card:hover { transform: translateY(-3px); }
   .screen-intro { justify-content: center; }
   .screen-intro .bubble { flex-basis: 100%; }
 
-  .teach-scene { grid-template-columns: minmax(0, 1fr); }
-
-  .teach-status {
-    grid-area: 1 / 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .teach-robot { --robot-size: clamp(3.5rem, 15vw, 5.5rem); }
-
-  .teach-track {
-    grid-area: 2 / 1;
-    grid-template-columns: minmax(0, 1fr);
-    width: min(100%, 27rem);
-    justify-self: center;
-  }
-
-  .t-card { grid-area: 1 / 1; }
-  .t-card.fly { transform: translateX(100%) scale(0.88); }
+  .teach-scene { --assistant-width: clamp(3.5rem, 16vw, 6.5rem); }
+  .t-card { padding: clamp(0.25rem, 1.5vw, 0.625rem); }
+  .t-card h3 { font-size: clamp(0.75rem, 2.8vw, 1.25rem); }
 
   .message-screen { grid-template-columns: minmax(0, 1fr); }
   .screen .mascot { width: min(100%, 8rem); }

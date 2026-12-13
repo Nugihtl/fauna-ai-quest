@@ -1,4 +1,11 @@
 /* ===== Mode Kelompokkan ===== */
+.mc-teach-status {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  width: clamp(4.5rem, 12vw, 9rem);
+}
+
 .q-bubble {
   display: flex;
   flex-wrap: wrap;
@@ -7,16 +14,6 @@
 }
 
 .q-prompt { flex: 1 1 13rem; min-width: 0; }
-
-.q-count {
-  padding: 0.25rem 0.625rem;
-  border-radius: var(--radius-sm);
-  background: var(--cyan-100);
-  color: var(--navy-300);
-  font-size: 1rem;
-  font-weight: 800;
-  font-style: normal;
-}
 
 .teach-panel {
   display: grid;
@@ -97,11 +94,6 @@
   border-color: var(--blue-400);
   background: var(--blue-400);
   color: #fff;
-}
-
-.btn-next.dim {
-  opacity: 0.45;
-  pointer-events: none;
 }
 
 @media (max-width: 42rem) {

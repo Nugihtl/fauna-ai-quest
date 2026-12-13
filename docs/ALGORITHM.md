@@ -29,7 +29,8 @@ Dataset utama didefinisikan dalam [`dataset.js`](../public/assets/js/dataset.js)
   - **Foto 1 dan Foto 2** dari tiap hewan (`50` foto) berperan sebagai **`sampleImages`** (gambar contoh yang diberi label oleh pemain).
   - **Foto 3** dari tiap hewan (`25` foto) berperan sebagai **`testImage`** (gambar uji yang tidak ditampilkan saat pelabelan dan hanya diprediksi setelah prototipe terbentuk).
 - **Unit data independen**: Setiap foto contoh (Foto 1 dan Foto 2) diperlakukan sebagai satu unit data independen yang memiliki representasi 33 fitur sendiri dan menyimpan label siswa sendiri di `state.labels[imageId]`. Kedua foto dari hewan yang sama **tidak** digabungkan sebelum pembentukan prototipe.
-- **Urutan foto**: Kedua mode mengacak 50 foto contoh dengan Fisher–Yates saat misi dimulai. Urutan 25 foto uji diacak secara terpisah setelah prototipe terbentuk dan dipertahankan selama sesi.
+- **Tingkat misi**: Semua pemain mulai dengan Foto 1 dari tiap hewan (25 foto). Setelah foto ke-25, Foto 2 langsung tampil dan tombol Lanjut tersedia di bawah pilihan label. Pemain bisa mulai analisis Dasar atau memberi label pada Foto 2 hingga mencapai 50 foto. Jika pelabelan Foto 2 diakhiri lebih awal, analisis Dasar hanya memakai Foto 1. Kedua tingkat memakai 25 Foto 3 yang sama untuk pengujian.
+- **Urutan foto**: Kedua mode mengacak Foto 1 dan Foto 2 dalam putaran terpisah dengan Fisher–Yates. Urutan 25 foto uji diacak secara terpisah setelah prototipe terbentuk dan dipertahankan selama sesi.
 
 ### Pembagian Kelas dan Daftar Hewan
 
@@ -102,7 +103,7 @@ Seluruh nilai fitur diisi secara manual oleh pengembang berdasarkan pengamatan v
 Pembentukan prototipe dilakukan oleh fungsi `buildClassPrototypes(sampleImages, studentLabels, classIds, getFeaturesFn)` di [`similarity.js`](../public/assets/js/similarity.js).
 
 Alurnya:
-1. Untuk setiap foto contoh `img` di `sampleImages` (50 foto independen), sistem membaca label pilihan siswa `lbl = studentLabels[img.id]`.
+1. Untuk setiap foto contoh `img` di tingkat yang dimainkan, sistem membaca label pilihan siswa `lbl = studentLabels[img.id]`.
 2. Vektor 33 fitur foto tersebut dimasukkan ke kelompok kelas `lbl`.
 3. Untuk setiap kelas `c` dan setiap fitur `j`, nilai fitur pada prototipe dihitung sebagai rata-rata nilai numerik yang tersedia (mengabaikan `null`):
 
@@ -190,7 +191,7 @@ Implementasi antarmuka dan orkestrasi Mode Binary berada di [`binary.js`](../pub
 
 ### Langkah-langkah Gameplay & Klasifikasi
 1. Pemain memilih satu dari lima kelas target (`mamalia`, `aves`, `reptil`, `amfibi`, atau `pisces`).
-2. Pemain memberi label pada **50 foto contoh** sebagai `'target'` (*Termasuk [Target]*) atau `'not_target'` (*Bukan [Target]*).
+2. Pemain memberi label **25 foto pertama** sebagai `'target'` (*Termasuk [Target]*) atau `'not_target'` (*Bukan [Target]*), lalu bisa menambahkan 25 foto berikutnya.
 3. Pada `runBinaryPrediction()`, sistem memanggil `FS.buildClassPrototypes(state.sessionSamples, state.labels, ['target', 'not_target'], ...)` untuk membentuk **dua prototipe**:
    - **`target`**: rata-rata fitur seluruh foto contoh yang diberi label `'target'`.
    - **`not_target`**: rata-rata gabungan dari seluruh foto contoh yang diberi label `'not_target'` (bukan empat prototipe terpisah per kelas asli).
@@ -209,7 +210,7 @@ Setelah prediksi selesai, evaluator membandingkan hasil terhadap `classId` seben
 - **Recall Target**: $\frac{\text{TP}}{\text{TP} + \text{FN}} \times 100\%$
 - **Specificity**: $\frac{\text{TN}}{\text{TN} + \text{FP}} \times 100\%$
 - **Balanced Accuracy**: $\frac{\text{Recall Target} + \text{Specificity}}{2}$
-- **Label Accuracy**: Persentase ketepatan label siswa pada 50 foto contoh terhadap label target/bukan target yang seharusnya.
+- **Label Accuracy**: Persentase ketepatan label siswa pada 25 atau 50 foto contoh terhadap label target/bukan target yang seharusnya.
 - **Penanganan `unclassified` (`insufficient_features` & `ambiguous_tie`)**: Jika ada foto uji yang berstatus `status !== 'classified'`, foto tersebut dicatat dalam `unclassifiedCount` dan **tidak** dimasukkan ke `TP`, `TN`, `FP`, maupun `FN`. Namun, foto tersebut **tetap dihitung** dalam pembagi `totalTest` (`25`), sehingga prediksi `unclassified` menurunkan `Accuracy` ($\frac{\text{TP} + \text{TN}}{\text{Total Uji}}$), sementara `Recall Target` dan `Specificity` tetap dihitung dari kasus yang terklasifikasi (`TP + FN` dan `TN + FP`).
 
 ---
@@ -219,7 +220,7 @@ Setelah prediksi selesai, evaluator membandingkan hasil terhadap `classId` seben
 Implementasi antarmuka dan orkestrasi Mode Kelompokkan berada di [`multiclass.js`](../public/assets/js/multiclass.js).
 
 ### Langkah-langkah Gameplay & Klasifikasi
-1. Pemain memberi satu dari lima label kelas vertebrata (`mamalia`, `aves`, `reptil`, `amfibi`, `pisces`) kepada **50 foto contoh**.
+1. Pemain memberi satu dari lima label kelas vertebrata (`mamalia`, `aves`, `reptil`, `amfibi`, `pisces`) kepada **25 foto pertama**, lalu bisa menambahkan 25 foto berikutnya.
 2. Pada `runMulticlassPrediction()`, sistem memanggil `FS.buildClassPrototypes(state.sessionSamples, state.labels, CLASS_IDS, ...)` untuk membentuk **5 prototipe kelas** berdasarkan label siswa.
 3. **Penanganan kelas kosong**: Jika terdapat kelas yang belum memiliki satu pun contoh berlabel (`built.emptyClasses.length > 0`), sistem menampilkan peringatan nama kelas yang kosong dan mengembalikan pemain ke layar pelabelan (`go('teach', { keepLabels: true })`) tanpa menjalankan prediksi.
 4. Setiap dari **25 foto uji** dibandingkan dengan kelima prototipe melalui `FS.predictImage(t.features, built.prototypes)`.
@@ -229,7 +230,7 @@ Implementasi antarmuka dan orkestrasi Mode Kelompokkan berada di [`multiclass.js
 ### Metrik Evaluasi Mode Kelompokkan (`evaluateMulticlass`)
 - **Prediction Accuracy (Akurasi Prediksi Fauna)**: $\frac{\text{Jumlah Prediksi Benar}}{\text{25 Foto Uji}} \times 100\%$.
 - **Per-Class Accuracy**: Ketepatan prediksi pada masing-masing kelas (dari 5 foto uji per kelas).
-- **Label Accuracy (Ketepatan Label Siswa)**: $\frac{\text{Jumlah Label Contoh Benar}}{\text{50 Foto Contoh}} \times 100\%$.
+- **Label Accuracy (Ketepatan Label Siswa)**: Jumlah label yang benar dibagi jumlah foto contoh pada tingkat yang diselesaikan, lalu dikalikan 100%.
 - **Penanganan `unclassified` (`insufficient_features` & `ambiguous_tie`)**: Foto uji dengan `status !== 'classified'` dicatat dalam `unclassifiedCount` dan `perClass[c].unclassified`, serta **tidak** dihitung sebagai `correctPredictions` maupun `wrongPredictions`. Karena foto tersebut tetap masuk dalam pembagi `totalTest` (`25`) dan `perClass[c].total` (`5`), setiap kasus `unclassified` tetap menurunkan `Prediction Accuracy` dan akurasi per kelas.
 
 ---
@@ -238,13 +239,13 @@ Implementasi antarmuka dan orkestrasi Mode Kelompokkan berada di [`multiclass.js
 
 Arsitektur kode memisahkan secara ketat data yang boleh diakses saat prediksi dan data kebenaran (*ground truth*) untuk evaluasi:
 
-- Kedua mode mengacak salinan daftar dari `FD.getSampleImages(false)` dan `FD.getTestImages(false)`. Objek foto yang digunakan untuk membentuk prototipe dan memprediksi hanya membawa fitur visual serta metadata gambar.
+- Kedua mode mengacak salinan daftar dari `FD.getSampleImages(false, level)` dan `FD.getTestImages(false)`. Objek foto yang digunakan untuk membentuk prototipe dan memprediksi hanya membawa fitur visual serta metadata gambar.
 - Fungsi `buildClassPrototypes` hanya membaca `studentLabels[img.id]` dan fitur visual (`img.features` atau `FF.get(id)`).
 - Fungsi `predictImage` hanya menerima `testFeatures` dan `prototypes`, tanpa akses ke `classId` maupun `trueClass`.
 - `evaluateBinary` dan `evaluateMulticlass` menerima `classId` setelah prediksi selesai. Saat memeriksa jawaban pemain, Binary juga membaca kelas asli foto contoh untuk menilai label berdasarkan ID foto.
 
 ### Perbedaan Dua Metrik Utama
-- **Label Accuracy**: Mengukur ketepatan pemain/siswa saat memberi label pada 50 foto contoh.
+- **Label Accuracy**: Mengukur ketepatan pemain saat memberi label pada 25 atau 50 foto contoh sesuai tingkat misi.
 - **Prediction Accuracy**: Mengukur ketepatan prediksi Fauna AI Quest pada 25 foto uji berdasarkan prototipe yang terbentuk dari label siswa tersebut.
 
 ---
@@ -257,14 +258,14 @@ flowchart TD
     B --> C{"Pilih Mode Permainan"}
 
     C -->|Mode Binary| B1["Siswa memilih 1 dari 5 Kelas Target"]
-    B1 --> B2["Siswa melabeli 50 Foto Contoh: target / not_target"]
+    B1 --> B2["Siswa melabeli 25 atau 50 Foto Contoh: target / not_target"]
     B2 --> B3["buildClassPrototypes: Bentuk 2 Prototipe (target & not_target gabungan)"]
     B3 --> B4{"Ada prototipe kosong?"}
     B4 -->|Ya| B2
     B4 -->|Tidak| B5["predictImage: Bandingkan 25 Foto Uji ke 2 Prototipe"]
     B5 --> B6["evaluateBinary (setelah prediksi selesai): Hitung TP, TN, FP, FN, Recall, Specificity, Bal. Accuracy, Label Accuracy"]
 
-    C -->|Mode Kelompokkan| M1["Siswa melabeli 50 Foto Contoh ke 5 Kelas Vertebrata"]
+    C -->|Mode Kelompokkan| M1["Siswa melabeli 25 atau 50 Foto Contoh ke 5 Kelas Vertebrata"]
     M1 --> M2["buildClassPrototypes: Bentuk 5 Prototipe Kelas"]
     M2 --> M3{"Ada kelas kosong?"}
     M3 -->|Ya| M1

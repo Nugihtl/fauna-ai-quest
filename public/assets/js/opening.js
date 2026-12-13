@@ -74,6 +74,7 @@
   }
 
   function handleExit() {
+    if (!document.dispatchEvent(new CustomEvent("fauna:beforeExit", { cancelable: true }))) return;
     if (window.FaunaDialog) {
       window.FaunaDialog.confirmExit(exitMission);
     } else if (exitModal) {

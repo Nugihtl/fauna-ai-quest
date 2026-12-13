@@ -336,12 +336,13 @@
     return null;
   }
 
-  // Mengembalikan daftar 50 gambar contoh (tanpa mengekspos classId untuk engine prediksi)
-  function getSampleImages(includeTrueClass) {
+  // Dasar memakai Foto 1; Lengkap (atau tanpa argumen tingkat) memakai Foto 1 dan 2.
+  function getSampleImages(includeTrueClass, level) {
     var FF = getFeaturesModule();
     var list = [];
     // Putaran 1: foto ke-1 dari 25 hewan, Putaran 2: foto ke-2 dari 25 hewan
-    [0, 1].forEach(function (idx) {
+    var rounds = level === 'basic' ? [0] : [0, 1];
+    rounds.forEach(function (idx) {
       ORDERED_ANIMALS.forEach(function (a) {
         var img = a.sampleImages[idx];
         var item = {
