@@ -1954,7 +1954,7 @@
     var message = mission.submissionMessage;
     if (submitting && !message) message = 'Kabiru masih memproses skor misi sebelumnya.';
     submissionStatuses.forEach(function (status) { status.textContent = message; });
-    finishButtons.forEach(function (button) { button.disabled = submitting || Boolean(message); });
+    finishButtons.forEach(function (button) { button.disabled = submitting || mission.submissionAttempted; });
   }
 
   function saveProgress(id) {
@@ -2025,7 +2025,11 @@
   function show(result, screen, savedPage) {
     if (result.details.length === 0) return;
     var correct = result.details.filter(function (item) { return item.correct; }).length;
-    mission = Object.assign({}, result, { correctCount: correct, submissionMessage: '' });
+    mission = Object.assign({}, result, {
+      correctCount: correct,
+      submissionAttempted: false,
+      submissionMessage: ''
+    });
     renderSubmissionStatus();
     var tier = TIERS.find(function (entry) { return result.accuracy >= entry.minimum; });
     var accuracy = numberFormat.format(result.accuracy) + '%';
@@ -2080,10 +2084,11 @@
   });
 
   async function submitKabiruScore(kabiru) {
-    if (submitting || mission.submissionMessage) return;
+    if (submitting || mission.submissionAttempted) return;
 
     var completedMission = mission;
     submitting = true;
+    completedMission.submissionAttempted = true;
     completedMission.submissionMessage = 'Mengirim skor ke Kabiru…';
     renderSubmissionStatus();
 
@@ -2093,10 +2098,9 @@
         rawMax: completedMission.details.length,
         unit: 'foto'
       });
-      var finalScore = numberFormat.format(result.finalScore);
       completedMission.submissionMessage = result.isPreview
-        ? 'Skor simulasi Kabiru ' + finalScore + '. EXP akun belum tercatat.'
-        : 'Skor Kabiru ' + finalScore + ' · +' + numberFormat.format(result.expEarned) + ' EXP';
+        ? ''
+        : 'Skor Kabiru ' + numberFormat.format(result.finalScore) + ' · +' + numberFormat.format(result.expEarned) + ' EXP';
     } catch {
       completedMission.submissionMessage = 'Penyimpanan skor belum terkonfirmasi. Periksa hasil di Kabiru.';
     } finally {
@@ -2155,6 +2159,7 @@
 
   var CLASS_MAP = FD.getClassMap();
   var MASTER_TESTS = FD.getTestImages(false);
+  var BINARY_LABELS = ['target', 'not_target'];
 
   var state = {
     targetClassId: 'mamalia',
@@ -2171,14 +2176,18 @@
     active: false
   };
 
+  function resetTrainingLabels() {
+    state.labels = {};
+    state.teachIndex = 0;
+    state.evaluation = null;
+  }
+
   function resetSessionData() {
     state.sessionSamples = [];
     state.sessionTests = [];
-    state.labels = {};
-    state.teachIndex = 0;
+    resetTrainingLabels();
     state.scanIndex = 0;
     state.recapTab = 'yes';
-    state.evaluation = null;
     state.page = 0;
     state.incomingPhoto = null;
   }
@@ -2193,7 +2202,7 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
-  function toast(msg) {
+  function toast(msg, durationMs = 2800) {
     var t = $('#toast');
     if (!t) return;
     t.textContent = msg;
@@ -2201,7 +2210,7 @@
     clearTimeout(toast._t);
     toast._t = setTimeout(function () {
       t.classList.remove('is-on', 'show');
-    }, 2800);
+    }, durationMs);
   }
 
   function targetName() {
@@ -2561,7 +2570,24 @@
   }
 
   /* ---------- Layar 5: Rekap Data Pelabelan ---------- */
+  function getEmptyLabelClasses() {
+    var assigned = new Set(Object.values(state.labels));
+    return BINARY_LABELS.filter(function (label) { return !assigned.has(label); });
+  }
+
+  function showMissingClassWarning(emptyClasses) {
+    var name = targetName();
+    var missingNames = emptyClasses.map(function (label) {
+      return label === 'target' ? name : 'Bukan ' + name;
+    });
+    toast('Kelompok berikut belum memiliki contoh berlabel: ' + missingNames.join(', ') + '.', 5000);
+  }
+
   function initRecap(restoring) {
+    var emptyClasses = getEmptyLabelClasses();
+    $('#s-recap-next').hidden = emptyClasses.length > 0;
+    $('#s-recap-retrain').hidden = emptyClasses.length === 0;
+    if (emptyClasses.length) showMissingClassWarning(emptyClasses);
     updateTargetLabelsUI();
     setTab(restoring && state.recapTab === 'no' ? 'no' : 'yes');
   }
@@ -2599,16 +2625,13 @@
     var built = FS.buildClassPrototypes(
       samples,
       state.labels,
-      ['target', 'not_target'],
+      BINARY_LABELS,
       function (id) { return FF.get(id); }
     );
 
     if (built.emptyClasses.length > 0) {
-      var name = targetName();
-      var missingNames = built.emptyClasses.map(function (c) {
-        return c === 'target' ? name : 'Bukan ' + name;
-      });
-      toast('Kelompok belum punya contoh: ' + missingNames.join(', ') + '. Perbaiki label dulu.');
+      resetTrainingLabels();
+      showMissingClassWarning(built.emptyClasses);
       return false;
     }
 
@@ -2784,6 +2807,7 @@
         window.showFaunaScreen('mode');
         return;
       }
+      if (target === 'teach') resetTrainingLabels();
       go(target);
     });
 
@@ -2842,12 +2866,16 @@
     document.addEventListener('fauna:resume', function (e) {
       var saved = e.detail;
       if (saved.mode !== 'binary' || !Object.hasOwn(CLASS_MAP, saved.targetClassId)) return;
-      var restored = Progress.restoreMission(saved, 'pick', ['target', 'not_target']);
+      var restored = Progress.restoreMission(saved, 'pick', BINARY_LABELS);
       if (!restored) return;
       e.preventDefault();
 
       Object.assign(state, restored.state, { targetClassId: saved.targetClassId, active: true });
       renderRobots();
+      if (restored.screen === 'teach' && state.teachIndex === 0 &&
+          Training.canAnalyze(Object.keys(state.labels).length) && getEmptyLabelClasses().length) {
+        resetTrainingLabels();
+      }
       if (restored.screen.startsWith('screen-reward')) {
         currentScreen = 'results';
         if (runBinaryPrediction()) {

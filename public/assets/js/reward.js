@@ -27,7 +27,7 @@
     var message = mission.submissionMessage;
     if (submitting && !message) message = 'Kabiru masih memproses skor misi sebelumnya.';
     submissionStatuses.forEach(function (status) { status.textContent = message; });
-    finishButtons.forEach(function (button) { button.disabled = submitting || Boolean(message); });
+    finishButtons.forEach(function (button) { button.disabled = submitting || mission.submissionAttempted; });
   }
 
   function saveProgress(id) {
@@ -98,7 +98,11 @@
   function show(result, screen, savedPage) {
     if (result.details.length === 0) return;
     var correct = result.details.filter(function (item) { return item.correct; }).length;
-    mission = Object.assign({}, result, { correctCount: correct, submissionMessage: '' });
+    mission = Object.assign({}, result, {
+      correctCount: correct,
+      submissionAttempted: false,
+      submissionMessage: ''
+    });
     renderSubmissionStatus();
     var tier = TIERS.find(function (entry) { return result.accuracy >= entry.minimum; });
     var accuracy = numberFormat.format(result.accuracy) + '%';
@@ -153,10 +157,11 @@
   });
 
   async function submitKabiruScore(kabiru) {
-    if (submitting || mission.submissionMessage) return;
+    if (submitting || mission.submissionAttempted) return;
 
     var completedMission = mission;
     submitting = true;
+    completedMission.submissionAttempted = true;
     completedMission.submissionMessage = 'Mengirim skor ke Kabiru…';
     renderSubmissionStatus();
 
@@ -166,10 +171,9 @@
         rawMax: completedMission.details.length,
         unit: 'foto'
       });
-      var finalScore = numberFormat.format(result.finalScore);
       completedMission.submissionMessage = result.isPreview
-        ? 'Skor simulasi Kabiru ' + finalScore + '. EXP akun belum tercatat.'
-        : 'Skor Kabiru ' + finalScore + ' · +' + numberFormat.format(result.expEarned) + ' EXP';
+        ? ''
+        : 'Skor Kabiru ' + numberFormat.format(result.finalScore) + ' · +' + numberFormat.format(result.expEarned) + ' EXP';
     } catch {
       completedMission.submissionMessage = 'Penyimpanan skor belum terkonfirmasi. Periksa hasil di Kabiru.';
     } finally {
