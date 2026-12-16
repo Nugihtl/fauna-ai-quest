@@ -1,0 +1,13 @@
+{
+  "name": "fauna-ai-quest",
+  "private": true,
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "export:kabiru": "node scripts/export-kabiru.mjs --embed-images --output kabiru"
+  },
+  "devDependencies": {
+    "sharp": "0.35.5"
+  }
+}

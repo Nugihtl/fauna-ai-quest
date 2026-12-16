@@ -7,6 +7,12 @@ const stylesheetTags = /<link rel="stylesheet" href="(assets\/css\/[^"?]+\.css)(
 const scriptTags = /<script src="(assets\/js\/[^"?]+\.js)(?:\?[^"\s]*)?"><\/script>/g;
 const imageReferences = /(["'])(assets\/images\/[^"'\r\n]+)\1/g;
 const fontReferences = /url\(["']\.\.\/fonts\/([\w.-]+\.ttf)["']\)/g;
+const maxKabiruBundleBytes = 5 * 1024 * 1024;
+const embeddedImageProfiles = [
+  { width: 560, quality: 72 },
+  { width: 520, quality: 70 },
+  { width: 480, quality: 68 }
+];
 
 function readSource(path) {
   return readFile(new URL(path, publicDir), 'utf8');
@@ -57,7 +63,29 @@ async function embedFonts(css) {
   ]);
   const encodedFonts = new Map(fonts.map((name, index) => [name, contents[index]]));
   const embedded = css.replace(fontReferences, (_, name) => `url("data:font/ttf;base64,${encodedFonts.get(name)}")`);
-  return `/*\n${license.replaceAll('*/', '* /')}\n*/\n${embedded}`;
+  const licenseComment = license.replaceAll('*/', '* /').replace(/[ \t]+$/gm, '');
+  return `/*\n${licenseComment}\n*/\n${embedded}`;
+}
+
+async function buildEmbeddedBundle(images, buildBundle) {
+  const { default: sharp } = await import('sharp');
+
+  for (const { width, quality } of embeddedImageProfiles) {
+    const assetUrls = new Map(await Promise.all(images.map(async path => {
+      const source = await readFile(new URL(path, publicDir));
+      const webp = await sharp(source)
+        .rotate()
+        .resize({ width, height: width, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality, effort: 4 })
+        .toBuffer();
+      return [path, `data:image/webp;base64,${webp.toString('base64')}`];
+    })));
+    const bundle = buildBundle(assetUrls);
+    const bytes = Object.values(bundle).reduce((total, file) => total + Buffer.byteLength(file), 0);
+    if (bytes <= maxKabiruBundleBytes) return bundle;
+  }
+
+  throw new Error('Paket dengan gambar tertanam melebihi batas 5 MiB Kabiru. Gunakan --asset-base-url atau --asset-map.');
 }
 
 async function exportKabiru() {
@@ -66,12 +94,16 @@ async function exportKabiru() {
       'asset-base-url': { type: 'string' },
       'asset-map': { type: 'string' },
       'asset-map-template': { type: 'string' },
+      'embed-images': { type: 'boolean' },
       output: { type: 'string', default: 'dist/kabiru' }
     }
   });
-  const { 'asset-base-url': assetBaseUrl, 'asset-map': assetMap, 'asset-map-template': template, output } = values;
-  if ([assetBaseUrl, assetMap, template].filter(Boolean).length !== 1) {
-    throw new Error('Pilih salah satu dari --asset-base-url URL, --asset-map FILE, atau --asset-map-template FILE.');
+  const {
+    'asset-base-url': assetBaseUrl, 'asset-map': assetMap, 'asset-map-template': template,
+    'embed-images': embedImages, output
+  } = values;
+  if ([assetBaseUrl, assetMap, template, embedImages].filter(Boolean).length !== 1) {
+    throw new Error('Pilih salah satu dari --embed-images, --asset-base-url URL, --asset-map FILE, atau --asset-map-template FILE.');
   }
 
   const sourceHtml = await readSource('index.html');
@@ -96,24 +128,23 @@ async function exportKabiru() {
     return;
   }
 
-  const [assetUrls, embeddedCss] = await Promise.all([
-    resolveAssetUrls(images, { assetBaseUrl, assetMap }),
-    embedFonts(sourceCss)
-  ]);
-  const html = sourceHtml
+  const embeddedCss = await embedFonts(sourceCss);
+  const entryHtml = sourceHtml
     .replace(stylesheetTags, (_, path) => path === stylesheets[0][1] ? '<link rel="stylesheet" href="style.css">' : '')
     .replace(scriptTags, (_, path) => path === scripts[0][1] ? '<script src="script.js"></script>' : '')
-    .replace(imageReferences, (_, quote, path) => `"${assetUrls.get(path).replaceAll('&', '&amp;')}"`);
-  const css = embeddedCss.replace(imageReferences, (_, quote, path) => JSON.stringify(assetUrls.get(path)));
-  const js = sourceJs.replace(imageReferences, (_, quote, path) => JSON.stringify(assetUrls.get(path)));
+    .replace(/^[ \t]+$/gm, '');
+  const buildBundle = assetUrls => ({
+    'index.html': entryHtml.replace(imageReferences, (_, quote, path) => `"${assetUrls.get(path).replaceAll('&', '&amp;')}"`),
+    'style.css': embeddedCss.replace(imageReferences, (_, quote, path) => JSON.stringify(assetUrls.get(path))),
+    'script.js': sourceJs.replace(imageReferences, (_, quote, path) => JSON.stringify(assetUrls.get(path)))
+  });
+  const bundle = embedImages
+    ? await buildEmbeddedBundle(images, buildBundle)
+    : buildBundle(await resolveAssetUrls(images, { assetBaseUrl, assetMap }));
 
   await mkdir(output, { recursive: true });
-  await Promise.all([
-    writeFile(join(output, 'index.html'), html),
-    writeFile(join(output, 'style.css'), css),
-    writeFile(join(output, 'script.js'), js)
-  ]);
-  console.log(`Paket CMS tersimpan di ${output}: index.html, style.css, script.js (${images.length} URL gambar).`);
+  await Promise.all(Object.entries(bundle).map(([name, content]) => writeFile(join(output, name), content)));
+  console.log(`Paket CMS tersimpan di ${output}: index.html, style.css, script.js (${images.length} gambar${embedImages ? ' tertanam' : ''}).`);
 }
 
 try {

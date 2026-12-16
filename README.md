@@ -25,9 +25,16 @@ Dataset terdiri dari 25 jenis hewan, lima jenis per kelas, dengan tiga foto per 
 
 Klasifikasi bersifat deterministik dan menggunakan fitur manual dari foto yang sudah disiapkan. Pada simulasi dengan 50 label benar, Kelompokkan memperoleh 92% dan Binary memperoleh 72–100% bergantung pada kelas target. Foto uji menampilkan jenis hewan yang sama dengan contoh, sehingga evaluasi ini mengukur performa pada dataset permainan. Rincian rumus, fitur, metrik, dan keterbatasan tersedia di [dokumentasi algoritme](docs/ALGORITHM.md).
 
-## Ekspor untuk Kabiru CMS
+## Impor ke Kabiru CMS
 
-Eksportir membutuhkan Node.js 20 atau lebih baru. Paket hasilnya berisi `index.html`, `style.css`, dan `script.js`. Eksportir mempertahankan urutan CSS dan JavaScript dari HTML asli serta menyertakan font Nunito di CSS. Gambar tetap memakai file asli melalui URL publik HTTPS dari Cloudflare R2 atau domain media yang diizinkan oleh sandbox Kabiru.
+Folder [`kabiru/`](kabiru/) berisi `index.html`, `style.css`, dan `script.js` yang siap diimpor. Gambar WebP dan font Nunito tertanam di dalam ketiga file itu. Untuk memperbarui paket setelah mengedit game di [`public/`](public/), gunakan Node.js 20.9 atau lebih baru:
+
+```bash
+npm ci
+npm run export:kabiru
+```
+
+Paket gambar tertanam mengikuti batas 5 MiB per versi modul. Untuk menggunakan gambar asli melalui URL publik HTTPS dari Cloudflare R2 atau dari domain media yang diizinkan oleh sandbox Kabiru, gunakan salah satu jalur ekspor berikut. Hasilnya tersimpan di `dist/kabiru`.
 
 **Jika aset tersedia dalam satu direktori publik**, tempatkan folder `assets/images` di bawah URL dasar dengan struktur dan nama file yang sama seperti dalam [public](public). Ganti domain contoh dengan URL penyimpanan tim Kabiru.
 
@@ -43,7 +50,7 @@ node scripts/export-kabiru.mjs --asset-map tmp/fauna-assets.json
 ```
 
 1. Di Kabiru, buka **Modul Game → Buat Modul Game Baru → Buat Game Custom (Monaco)**.
-2. Di Studio, gunakan **Impor Kode** untuk memasukkan tiga file hasil ekspor dari `dist/kabiru`. Jadikan `index.html` sebagai entrypoint. Tetapkan **Max Score** ke `100` dan aktifkan **Layar Skor Kustom di Dalam Game**.
+2. Di Studio, gunakan **Impor Kode** untuk memasukkan ketiga file dari `kabiru/` atau dari `dist/kabiru` jika menggunakan ekspor dengan URL gambar. Jadikan `index.html` sebagai entrypoint. Tetapkan **Max Score** ke `100` dan aktifkan **Layar Skor Kustom di Dalam Game**.
 3. Klik **Simpan Kode**. Jalankan kedua mode sampai layar hasil dan klik **Selesai**. Log Studio akan memperlihatkan `kabiru:complete` dan balasan `kabiru:result`.
 4. Publikasikan versi modul, lalu tautkan versi tersebut ke Quiz Interaktif di **Kurikulum**. Gunakan **Uji Runtime Quiz → Mode Siswa** untuk menguji penyimpanan skor dan EXP akun.
 
