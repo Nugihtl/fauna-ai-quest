@@ -46,6 +46,9 @@
     } else if (ready) {
       message = 'Lanjut untuk menganalisis ' + count + ' gambar berlabel, atau tambahkan label hingga ' + totalCount + ' gambar.';
     }
+    if (count < totalCount && hint.dataset.trainingRequirement) {
+      message += ' ' + hint.dataset.trainingRequirement;
+    }
     if (hint.textContent !== message) hint.textContent = message;
   }
 

@@ -628,6 +628,10 @@ button.group-card:hover { transform: translateY(-3px); }
   text-align: center;
 }
 
+@media (min-width: 56rem) and (pointer: fine) {
+  .result-panel { width: 100%; }
+}
+
 .result-panel h2 {
   font-size: clamp(1.5rem, 3vw, 2.5rem);
   font-weight: 800;

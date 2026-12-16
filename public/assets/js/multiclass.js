@@ -36,15 +36,19 @@
     active: false
   };
 
+  function resetTrainingLabels() {
+    state.labels = {};
+    state.teachIndex = 0;
+    state.evaluation = null;
+  }
+
   function resetSessionData() {
     state.sessionSamples = [];
     state.sessionTests = [];
-    state.labels = {};
-    state.teachIndex = 0;
+    resetTrainingLabels();
     state.scanIndex = 0;
     state.recapTab = CLASS_IDS[0];
     state.teachReady = false;
-    state.evaluation = null;
     state.page = 0;
   }
 
@@ -55,7 +59,7 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
-  function toast(msg) {
+  function toast(msg, durationMs = 2800) {
     var t = $('#toast');
     if (!t) return;
     t.textContent = msg;
@@ -63,7 +67,7 @@
     clearTimeout(toast._t);
     toast._t = setTimeout(function () {
       t.classList.remove('is-on', 'show');
-    }, 2800);
+    }, durationMs);
   }
 
   function className(cid) {
@@ -112,7 +116,6 @@
     var initMap = {
       intro: initIntro,
       teach: initTeach,
-      thanks: function () { Training.updateProgress($('#mc-thanks'), Object.keys(state.labels).length); },
       check: initCheck,
       recap: initRecap,
       predict: initPredict,
@@ -302,7 +305,21 @@
   }
 
   /* ---------- Layar 5: Rekap Data Dipelajari (5 Tab) ---------- */
+  function getEmptyLabelClasses() {
+    var assigned = new Set(Object.values(state.labels));
+    return CLASS_IDS.filter(function (classId) { return !assigned.has(classId); });
+  }
+
+  function showMissingClassWarning(emptyClasses) {
+    var missingNames = emptyClasses.map(className);
+    toast('Kelas berikut belum memiliki contoh berlabel: ' + missingNames.join(', ') + '.', 5000);
+  }
+
   function initRecap(restoring) {
+    var emptyClasses = getEmptyLabelClasses();
+    $('#mc-recap-next').hidden = emptyClasses.length > 0;
+    $('#mc-recap-retrain').hidden = emptyClasses.length === 0;
+    if (emptyClasses.length) showMissingClassWarning(emptyClasses);
     var tabs = $('#mc-tabs');
     if (tabs && tabs.children.length === 0) {
       tabs.innerHTML = FD.CLASSES.map(function (c, i) {
@@ -354,8 +371,8 @@
     );
 
     if (built.emptyClasses.length > 0) {
-      var missingNames = built.emptyClasses.map(className);
-      toast('Kelas berikut belum memiliki contoh berlabel: ' + missingNames.join(', ') + '.');
+      resetTrainingLabels();
+      showMissingClassWarning(built.emptyClasses);
       return false;
     }
 
@@ -490,7 +507,7 @@
 
   /* ---------- Event Bindings ---------- */
   function finishTraining() {
-    if (currentScreen === 'teach' && Training.canAnalyze(Object.keys(state.labels).length)) go('check');
+    if (currentScreen === 'teach' && Training.canAnalyze(Object.keys(state.labels).length)) go('thanks');
   }
 
   function offerFinish() {
@@ -530,9 +547,6 @@
     });
 
     $('#mc-finish-training').addEventListener('click', finishTraining);
-    document.addEventListener('fauna:beforeExit', function (event) {
-      if (offerFinish()) event.preventDefault();
-    });
 
     document.addEventListener('keydown', function (e) {
       if (!state.active || currentScreen !== 'teach' || e.repeat || $('.fauna-modal:not([hidden])')) return;
@@ -586,6 +600,13 @@
 
       Object.assign(state, restored.state, { active: true });
       renderRobots();
+      var unfinishedReview = restored.screen === 'teach' && Training.isComplete(state.sessionSamples, state.labels) &&
+        getEmptyLabelClasses().length > 0;
+      if (saved.reviewingClasses === true || unfinishedReview) {
+        resetTrainingLabels();
+        go('teach');
+        return;
+      }
       if (restored.screen.startsWith('screen-reward')) {
         currentScreen = 'results';
         if (runMulticlassPrediction()) {

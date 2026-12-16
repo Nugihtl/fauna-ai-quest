@@ -37,7 +37,7 @@
       screen.classList.toggle("is-visible", screen === active);
       screen.classList.toggle("active", screen === active);
     });
-    var stepMap = { intro: 1, welcome: 2, mode: 3 };
+    var stepMap = { intro: 1, welcome: 1, mode: 2 };
     var step = stepMap[name] || (active && Number(active.dataset.step));
     if (step) renderStepper(step);
     window.scrollTo(0, 0);
@@ -76,7 +76,6 @@
   }
 
   function handleExit() {
-    if (!document.dispatchEvent(new CustomEvent("fauna:beforeExit", { cancelable: true }))) return;
     if (window.FaunaDialog) {
       window.FaunaDialog.confirmExit(exitMission);
     } else if (exitModal) {

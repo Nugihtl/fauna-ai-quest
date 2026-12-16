@@ -390,6 +390,15 @@ button:focus-visible {
   .mode-art { height: clamp(4rem, 13svh, 8rem); }
 }
 
+@media (min-width: 56rem) and (pointer: fine) {
+  .screen { width: min(100%, 73rem); }
+
+  #screen-reward > .reward-panel {
+    width: min(100%, calc(var(--screen-width) - 2 * var(--page-pad)));
+    justify-self: center;
+  }
+}
+
 @media (min-width: 56rem) and (max-height: 38rem) {
   .topbar,
   .screen { padding-block: 0.5rem; }

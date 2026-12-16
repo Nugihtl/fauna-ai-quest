@@ -134,7 +134,6 @@
     var initMap = {
       pick: initPick,
       teach: initTeach,
-      thanks: function () { Training.updateProgress($('#s-thanks'), Object.keys(state.labels).length); },
       check: initCheck,
       recap: initRecap,
       predict: initPredict,
@@ -336,7 +335,7 @@
   /* ---------- Pemindai / Scanner (Layar 4 & 6) ---------- */
   var ICON_OK = '<svg viewBox="0 0 24 24" width="50" height="50" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var ICON_BAD = '<svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  async function runScan(screenId, nextScreen, items, verdictFn, captionFn, stepDelayMs, isTargetFn) {
+  async function runScan(screenId, nextScreen, items, isTargetFn, captionFn, stepDelayMs) {
     var root = $('#' + screenId);
     if (!root) return;
     var track = $('.scan-track', root);
@@ -382,17 +381,15 @@
       await wait(450);
       if (token !== scanToken) return;
 
-      var ok = verdictFn(items[i]);
       var isTarget = isTargetFn(items[i]);
-      var scanColorClass = 'neutral';
-      if (isTarget !== null) scanColorClass = isTarget ? 'ok' : 'bad';
+      var scanColorClass = isTarget === null ? 'neutral' : isTarget ? 'ok' : 'bad';
       if (beam) beam.classList.add(scanColorClass);
       await wait(180);
       if (token !== scanToken) return;
       if (frame) frame.classList.add(scanColorClass);
-      if (icon) {
-        icon.classList.add(ok ? 'ok' : 'bad');
-        icon.innerHTML = ok ? ICON_OK : ICON_BAD;
+      if (icon && isTarget !== null) {
+        icon.classList.add(scanColorClass);
+        icon.innerHTML = isTarget ? ICON_OK : ICON_BAD;
       }
       if (captionFn && cap) {
         cap.textContent = captionFn(items[i]);
@@ -416,23 +413,16 @@
   function initCheck() {
     var name = targetName();
     var samples = Training.getLabeledSamples(state.sessionSamples, state.labels);
-    var classBySampleId = new Map(Training.getSampleTruth(samples).map(function (it) {
-      return [it.id, it.classId];
-    }));
     runScan(
       's-check',
       'recap',
       samples,
-      function (it) {
-        var expected = classBySampleId.get(it.id) === state.targetClassId ? 'target' : 'not_target';
-        return state.labels[it.id] === expected;
-      },
+      function (it) { return state.labels[it.id] === 'target'; },
       function (it) {
         var lbl = state.labels[it.id] === 'target' ? name : 'Bukan ' + name;
         return it.displayName + ': ' + lbl;
       },
-      750,
-      function (it) { return state.labels[it.id] === 'target'; }
+      750
     );
   }
 
@@ -530,7 +520,7 @@
       's-predict',
       'results',
       state.sessionTests,
-      function (it) { return byId[it.id].correct; },
+      function (it) { return byId[it.id].predictedIsTarget; },
       function (it) {
         var d = byId[it.id];
         if (d.status !== 'classified') {
@@ -540,8 +530,7 @@
         var simText = d.similarity !== null ? ' (Kecocokan fitur: ' + Math.round(d.similarity) + '%)' : '';
         return it.displayName + ': ' + labelText + simText;
       },
-      1100,
-      function (it) { return byId[it.id].predictedIsTarget; }
+      1100
     );
   }
 
@@ -626,7 +615,7 @@
 
   /* ---------- Event Handlers ---------- */
   function finishTraining() {
-    if (currentScreen === 'teach' && Training.canAnalyze(Object.keys(state.labels).length)) go('check');
+    if (currentScreen === 'teach' && Training.canAnalyze(Object.keys(state.labels).length)) go('thanks');
   }
 
   function offerFinish() {
@@ -668,9 +657,6 @@
     if (bYes) bYes.addEventListener('click', function () { labelCurrent(true); });
     if (bNo) bNo.addEventListener('click', function () { labelCurrent(false); });
     $('#s-finish-training').addEventListener('click', finishTraining);
-    document.addEventListener('fauna:beforeExit', function (event) {
-      if (offerFinish()) event.preventDefault();
-    });
 
     document.addEventListener('keydown', function (e) {
       if (!state.active || currentScreen !== 'teach' || e.repeat || $('.fauna-modal:not([hidden])')) return;
