@@ -7,9 +7,9 @@
   <title>Fauna AI Quest</title>
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/opening.css?v=7">
-  <link rel="stylesheet" href="assets/css/binary.css?v=23">
-  <link rel="stylesheet" href="assets/css/multiclass.css?v=7">
-  <link rel="stylesheet" href="assets/css/popup.css?v=2">
+  <link rel="stylesheet" href="assets/css/binary.css?v=27">
+  <link rel="stylesheet" href="assets/css/multiclass.css?v=8">
+  <link rel="stylesheet" href="assets/css/popup.css?v=3">
   <link rel="stylesheet" href="assets/css/reward.css?v=5">
 </head>
 
@@ -200,10 +200,7 @@
 
       <!-- ============ HEADER GLOBAL ============ -->
       <header class="topbar">
-        <div class="brand">
-          <span class="brand-logo"></span>
-          <span class="brand-name">FAUNA AI QUEST</span>
-        </div>
+        <span class="brand-name">FAUNA AI QUEST</span>
 
         <nav class="stepper" id="stepper" aria-label="Progres misi"></nav>
 
@@ -679,7 +676,7 @@
         </div>
       </section>
 
-      <!-- Layar 9: Ringkasan dan Rincian XP -->
+      <!-- Layar 9: Ringkasan dan Rincian EXP -->
       <section class="screen reward-screen" id="screen-reward" data-step="9" aria-labelledby="reward-title">
         <article class="panel reward-panel">
           <h2 id="reward-title" class="reward-title" tabindex="-1"><span aria-hidden="true">★</span> Misi Selesai!</h2>
@@ -691,7 +688,7 @@
               <strong id="reward-accuracy"></strong>
             </div>
             <div class="reward-metric reward-metric-xp">
-              <h3>XP Misi Fauna</h3>
+              <h3 id="reward-xp-label">Estimasi EXP</h3>
               <strong><span class="reward-medal" aria-hidden="true">★</span><span id="reward-xp"></span></strong>
               <span class="reward-stars" id="reward-stars" role="img">
                 <span aria-hidden="true">★★★★★</span>
@@ -723,7 +720,7 @@
               <div class="robot-slot reward-robot" data-robot data-scale="0.57"></div>
               <dl class="reward-details-facts">
                 <div><dt>Akurasi Prediksi</dt><dd id="reward-details-accuracy"></dd></div>
-              <div class="reward-details-xp"><dt>XP Misi Fauna</dt><dd id="reward-details-xp"></dd></div>
+                <div class="reward-details-xp"><dt id="reward-details-xp-label">Estimasi EXP</dt><dd id="reward-details-xp"></dd></div>
                 <div><dt>Mode</dt><dd id="reward-details-mode"></dd></div>
                 <div><dt>Foto berlabel</dt><dd id="reward-details-training-count"></dd></div>
               </dl>
@@ -778,15 +775,15 @@
   </div>
 
   <script src="assets/js/features.js?v=2"></script>
-  <script src="assets/js/dataset.js?v=5"></script>
+  <script src="assets/js/dataset.js?v=6"></script>
   <script src="assets/js/similarity.js?v=2"></script>
   <script src="assets/js/progress.js?v=1"></script>
-  <script src="assets/js/popup.js?v=4"></script>
-  <script src="assets/js/opening.js?v=8"></script>
+  <script src="assets/js/popup.js?v=5"></script>
+  <script src="assets/js/opening.js?v=9"></script>
   <script src="assets/js/training.js?v=8"></script>
-  <script src="assets/js/reward.js?v=7"></script>
-  <script src="assets/js/binary.js?v=34"></script>
-  <script src="assets/js/multiclass.js?v=32"></script>
+  <script src="assets/js/reward.js?v=8"></script>
+  <script src="assets/js/binary.js?v=35"></script>
+  <script src="assets/js/multiclass.js?v=33"></script>
 </body>
 
 </html>

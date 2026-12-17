@@ -1,12 +1,21 @@
 (function () {
   'use strict';
 
-  var TIERS = [
-    { minimum: 90, stars: 5, xp: 150 },
-    { minimum: 75, stars: 4, xp: 120 },
-    { minimum: 60, stars: 3, xp: 90 },
-    { minimum: 40, stars: 2, xp: 50 },
-    { minimum: 0, stars: 1, xp: 20 }
+  var STAR_TIERS = [
+    { minimum: 90, stars: 5 },
+    { minimum: 75, stars: 4 },
+    { minimum: 60, stars: 3 },
+    { minimum: 40, stars: 2 },
+    { minimum: 0, stars: 1 }
+  ];
+  // Aturan bawaan Kabiru untuk estimasi pada kelulusan pertama.
+  var DEFAULT_EXP_TIERS = [
+    { minimum: 100, exp: 85 },
+    { minimum: 95, exp: 60 },
+    { minimum: 85, exp: 50 },
+    { minimum: 75, exp: 40 },
+    { minimum: 70, exp: 30 },
+    { minimum: 0, exp: 0 }
   ];
   var PER_PAGE = 5;
   var numberFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
@@ -22,6 +31,17 @@
   var rowTemplate = byId('reward-row');
   var finishButtons = document.querySelectorAll('[data-reward-finish]');
   var submissionStatuses = document.querySelectorAll('[data-kabiru-submission-status]');
+
+  function renderExp() {
+    var official = mission.accountExp !== null;
+    var label = official ? 'EXP Akun Kabiru' : 'Estimasi EXP';
+    var amount = mission.accountExp ?? mission.estimatedExp;
+    var value = (amount > 0 ? '+' : '') + numberFormat.format(amount) + ' EXP';
+    setText('reward-xp-label', label);
+    setText('reward-xp', value);
+    setText('reward-details-xp-label', label);
+    setText('reward-details-xp', value);
+  }
 
   function renderSubmissionStatus() {
     var message = mission.submissionMessage;
@@ -97,23 +117,25 @@
 
   function show(result, screen, savedPage) {
     if (result.details.length === 0) return;
+    var total = result.details.length;
     var correct = result.details.filter(function (item) { return item.correct; }).length;
+    var score = Number(((correct / total) * 100).toFixed(2));
     mission = Object.assign({}, result, {
       correctCount: correct,
+      estimatedExp: DEFAULT_EXP_TIERS.find(function (entry) { return score >= entry.minimum; }).exp,
+      accountExp: null,
       submissionAttempted: false,
       submissionMessage: ''
     });
+    renderExp();
     renderSubmissionStatus();
-    var tier = TIERS.find(function (entry) { return result.accuracy >= entry.minimum; });
+    var tier = STAR_TIERS.find(function (entry) { return result.accuracy >= entry.minimum; });
     var accuracy = numberFormat.format(result.accuracy) + '%';
-    var xp = '+' + tier.xp + ' XP';
-    var starCount = tier.stars + ' dari ' + TIERS.length;
-    var total = result.details.length;
+    var starCount = tier.stars + ' dari ' + STAR_TIERS.length;
     var stars = byId('reward-stars');
 
     setText('reward-accuracy', accuracy);
-    setText('reward-xp', xp);
-    stars.style.setProperty('--stars-earned', (tier.stars / TIERS.length) * 100 + '%');
+    stars.style.setProperty('--stars-earned', (tier.stars / STAR_TIERS.length) * 100 + '%');
     stars.setAttribute('aria-label', 'Bintang ' + starCount);
     setText('reward-correct', correct + ' dari ' + total);
     setText('reward-mode', result.mode);
@@ -121,7 +143,6 @@
 
     setText('reward-test-count', total);
     setText('reward-details-accuracy', accuracy);
-    setText('reward-details-xp', xp);
     setText('reward-details-mode', result.mode);
     setText('reward-details-training-count', result.trainingCount);
     setText('reward-tally-correct', correct + ' Benar');
@@ -171,14 +192,18 @@
         rawMax: completedMission.details.length,
         unit: 'foto'
       });
+      if (!result.isPreview) completedMission.accountExp = result.expEarned;
       completedMission.submissionMessage = result.isPreview
         ? ''
-        : 'Skor Kabiru ' + numberFormat.format(result.finalScore) + ' · +' + numberFormat.format(result.expEarned) + ' EXP';
+        : 'Skor Kabiru ' + numberFormat.format(result.finalScore);
     } catch {
       completedMission.submissionMessage = 'Penyimpanan skor belum terkonfirmasi. Periksa hasil di Kabiru.';
     } finally {
       submitting = false;
-      if (mission) renderSubmissionStatus();
+      if (mission) {
+        renderExp();
+        renderSubmissionStatus();
+      }
     }
   }
 

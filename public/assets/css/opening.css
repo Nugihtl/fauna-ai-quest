@@ -62,21 +62,6 @@ button:focus-visible {
   box-shadow: 0 2px 8px rgba(30, 90, 130, 0.12);
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  min-width: 0;
-}
-
-.brand-logo {
-  flex: none;
-  width: clamp(1.5rem, 3vw, 2.125rem);
-  aspect-ratio: 1;
-  border-radius: 0.625rem;
-  background: linear-gradient(135deg, var(--blue-200), var(--blue-500));
-}
-
 .brand-name {
   font-size: clamp(0.8125rem, 1.5vw, 1.1875rem);
   font-weight: 800;

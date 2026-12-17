@@ -706,7 +706,7 @@
     var btnRetrain = $('#btn-retrain');
     if (btnRetrain) {
       btnRetrain.addEventListener('click', function () {
-        state.teachIndex = 0;
+        resetTrainingLabels();
         go('teach');
       });
     }

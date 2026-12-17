@@ -71,8 +71,8 @@
   /* ---------- Keluar Misi (Pop-up Konfirmasi) ---------- */
   function exitMission() {
     document.dispatchEvent(new CustomEvent("fauna:exit"));
-    show("intro");
-    setTimeout(function () { show("welcome"); }, 900);
+    show("welcome");
+    if (btnStart) btnStart.focus({ preventScroll: true });
   }
 
   function handleExit() {

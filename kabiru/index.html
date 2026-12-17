@@ -200,10 +200,7 @@
 
       <!-- ============ HEADER GLOBAL ============ -->
       <header class="topbar">
-        <div class="brand">
-          <span class="brand-logo"></span>
-          <span class="brand-name">FAUNA AI QUEST</span>
-        </div>
+        <span class="brand-name">FAUNA AI QUEST</span>
 
         <nav class="stepper" id="stepper" aria-label="Progres misi"></nav>
 
@@ -679,7 +676,7 @@
         </div>
       </section>
 
-      <!-- Layar 9: Ringkasan dan Rincian XP -->
+      <!-- Layar 9: Ringkasan dan Rincian EXP -->
       <section class="screen reward-screen" id="screen-reward" data-step="9" aria-labelledby="reward-title">
         <article class="panel reward-panel">
           <h2 id="reward-title" class="reward-title" tabindex="-1"><span aria-hidden="true">★</span> Misi Selesai!</h2>
@@ -691,7 +688,7 @@
               <strong id="reward-accuracy"></strong>
             </div>
             <div class="reward-metric reward-metric-xp">
-              <h3>XP Misi Fauna</h3>
+              <h3 id="reward-xp-label">Estimasi EXP</h3>
               <strong><span class="reward-medal" aria-hidden="true">★</span><span id="reward-xp"></span></strong>
               <span class="reward-stars" id="reward-stars" role="img">
                 <span aria-hidden="true">★★★★★</span>
@@ -723,7 +720,7 @@
               <div class="robot-slot reward-robot" data-robot data-scale="0.57"></div>
               <dl class="reward-details-facts">
                 <div><dt>Akurasi Prediksi</dt><dd id="reward-details-accuracy"></dd></div>
-              <div class="reward-details-xp"><dt>XP Misi Fauna</dt><dd id="reward-details-xp"></dd></div>
+                <div class="reward-details-xp"><dt id="reward-details-xp-label">Estimasi EXP</dt><dd id="reward-details-xp"></dd></div>
                 <div><dt>Mode</dt><dd id="reward-details-mode"></dd></div>
                 <div><dt>Foto berlabel</dt><dd id="reward-details-training-count"></dd></div>
               </dl>

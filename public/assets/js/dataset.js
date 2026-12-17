@@ -162,7 +162,7 @@
     },
     {
       animalId: 'lumba-lumba',
-      displayName: 'Lumba-lumba',
+      displayName: 'Lumba‑lumba',
       classId: 'mamalia',
       sampleImages: [
         { id: 'lumba-lumba-1', order: 1, src: 'assets/images/animals/Mamalia/dolphin/lumba-lumba-1.jpg' },

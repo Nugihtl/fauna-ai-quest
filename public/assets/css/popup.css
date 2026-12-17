@@ -12,7 +12,7 @@
   background: rgba(5, 37, 64, 0.55);
 }
 
-.fauna-modal { backdrop-filter: blur(2px); }
+.fauna-modal:not(.is-exit-confirmation) { backdrop-filter: blur(2px); }
 
 .fauna-modal[hidden],
 .modal[hidden] { display: none; }
@@ -45,6 +45,8 @@ body:has(.fauna-modal:not([hidden]), .modal:not([hidden])) { overflow: hidden; }
   padding-top: max(3.5rem, var(--panel-pad));
   overflow: hidden;
 }
+
+.is-exit-confirmation .dlg-wrap { animation-duration: 0.15s; }
 
 .dlg-wrap .decor {
   position: absolute;

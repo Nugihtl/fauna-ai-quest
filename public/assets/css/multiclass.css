@@ -26,12 +26,17 @@
 .q-example {
   --caption-size: clamp(1.125rem, 2.5vw, 2rem);
   --question-height: clamp(8.5rem, 38svh, 22rem);
-  width: min(100%, max(7rem, calc(var(--question-height) - 1.18 * var(--caption-size) - 0.5rem)));
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  width: 100%;
   margin: 0;
   text-align: center;
 }
 
 .q-image {
+  width: min(100%, max(7rem, calc(var(--question-height) - 1.18 * var(--caption-size) - 0.5rem)));
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: var(--radius-md);
@@ -50,9 +55,10 @@
 .q-image img.swap { opacity: 0; transform: scale(1.03); }
 
 .q-example figcaption {
+  max-width: 100%;
   margin-top: 0.5rem;
   color: var(--navy-400);
-  font-size: var(--caption-size);
+  font-size: min(var(--caption-size), 14cqi);
   font-weight: 800;
   line-height: 1.18;
 }

@@ -13,7 +13,7 @@ python -m http.server 8000 --directory public
 - **Binary**. Pilih satu kelas target, lalu tandai setiap foto sebagai termasuk atau bukan termasuk kelas itu.
 - **Kelompokkan**. Beri setiap foto satu label dari Mamalia, Aves, Reptil, Amfibi, atau Pisces.
 
-Setelah memberi label pada 25 foto pertama, pemain bisa menganalisis hasil atau meneruskan pelabelan hingga 50 foto. Hasil misi mencakup akurasi prediksi, rincian per foto, bintang, dan XP Misi Fauna. Browser dapat melanjutkan misi pada tab yang sama jika `sessionStorage` tersedia. Dalam iframe Kabiru, pembatasan sandbox dapat membuat penyimpanan ini tidak tersedia, sehingga pemuatan ulang dapat memulai misi baru.
+Setelah memberi label pada 25 foto pertama, pemain bisa menganalisis hasil atau meneruskan pelabelan hingga 50 foto. Hasil misi mencakup akurasi prediksi, rincian per foto, bintang, dan estimasi EXP. Browser dapat melanjutkan misi pada tab yang sama jika `sessionStorage` tersedia. Dalam iframe Kabiru, pembatasan sandbox dapat membuat penyimpanan ini tidak tersedia, sehingga pemuatan ulang dapat memulai misi baru.
 
 ## Ringkasan algoritme
 
@@ -61,14 +61,13 @@ node scripts/export-kabiru.mjs --asset-map tmp/fauna-assets.json
 3. Dalam **Mode Preview**, player mengembalikan hasil simulasi dengan `expEarned: 0`. Dalam **Mode Siswa** dengan `testId` kuis, player mengirim `score` berskala 0–100, `rawScore`, `rawMax`, dan `unit` ke `/api/progress/submissions`. Route Kabiru meneruskannya ke `/v1/progress/submissions`. Layanan progres memproses skor dan menentukan EXP resmi siswa.
 4. Player mengembalikan `kabiru:result` ke Fauna. Skor simulasi tampil di panel Preview Kabiru. Pada hasil resmi, Fauna menampilkan `finalScore` dan `expEarned` dari Kabiru. Jika panggilan SDK gagal, Fauna menampilkan status bahwa penyimpanan belum terkonfirmasi.
 
-XP Misi Fauna tetap dihitung di layar hasil dari tingkat akurasi prediksi.
+Fauna menampilkan **Estimasi EXP** berdasarkan aturan bawaan Kabiru untuk kelulusan pertama. Di Mode Siswa, setelah Kabiru mengonfirmasi hasil, kartu menampilkan **EXP Akun Kabiru** sesuai `expEarned`. Siswa yang sudah pernah mendapat EXP dari kuis yang sama menerima 0 EXP meskipun lulus lagi.
 
-| Akurasi prediksi | Bintang | XP Misi Fauna |
-| --- | ---: | ---: |
-| 90–100% | 5 | 150 |
-| 75% sampai di bawah 90% | 4 | 120 |
-| 60% sampai di bawah 75% | 3 | 90 |
-| 40% sampai di bawah 60% | 2 | 50 |
-| Di bawah 40% | 1 | 20 |
-
-Nilai XP misi hanya dipakai di Fauna. Hasil resmi Kabiru menampilkan EXP akun sesuai balasan layanan progres.
+| Skor Kabiru | Estimasi EXP pada kelulusan pertama |
+| --- | ---: |
+| Di bawah 70 | 0 |
+| 70 sampai di bawah 75 | 30 |
+| 75 sampai di bawah 85 | 40 |
+| 85 sampai di bawah 95 | 50 |
+| 95 sampai di bawah 100 | 60 |
+| 100 | 85 |

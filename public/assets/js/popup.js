@@ -55,6 +55,7 @@
 
   function open(opts) {
     var m = ensureRoot();
+    m.classList.toggle('is-exit-confirmation', opts.isExitConfirmation === true);
     lastFocus = document.activeElement;
     m.innerHTML =
       '<div class="dlg-wrap" role="dialog" aria-modal="true" aria-label="' + esc(opts.title) + '">' +
@@ -103,6 +104,7 @@
 
   function confirmExit(onExit, onStay) {
     open({
+      isExitConfirmation: true,
       title: 'Keluar dari Misi?',
       lines: ['Progres misi ini akan dihapus jika kamu keluar.'],
       buttons: [

@@ -259,11 +259,12 @@ button.group-card:hover { transform: translateY(-3px); }
 
 .t-card,
 .scan-card {
-  transition: transform 0.45s cubic-bezier(0.55, 0.1, 0.25, 1), opacity 0.4s;
+  transition: transform 0.45s cubic-bezier(0.55, 0.1, 0.25, 1), opacity 0.4s, filter 0.4s, background-color 0.4s;
 }
 
 .t-card {
   grid-area: 1 / 2;
+  container-type: inline-size;
   min-width: 0;
   padding: clamp(0.625rem, 1.5vw, 1rem);
   border-radius: var(--radius-md);
@@ -287,17 +288,27 @@ button.group-card:hover { transform: translateY(-3px); }
 .t-card h3 {
   margin-top: 0.5rem;
   color: var(--navy-400);
-  font-size: clamp(1.25rem, 2.5vw, 2rem);
+  font-size: min(clamp(1.25rem, 2.5vw, 2rem), 14cqi);
   font-weight: 800;
   line-height: 1.18;
 }
 
-.t-card[aria-hidden="true"] { --teach-scale: calc(1 / var(--active-photo-scale)); }
+:is(.t-card h3, .q-example figcaption, .r-card .nm, .verdict-cap, .class-cap) {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+.t-card[aria-hidden="true"] { --teach-scale: calc(0.9 / var(--active-photo-scale)); }
+.t-card[aria-hidden="true"]:not(.hidden) {
+  background-color: var(--neutral-400);
+  filter: grayscale(70%) brightness(0.9);
+}
 .t-card[aria-hidden="true"] img { opacity: 0.72; }
 
 .t-card.is-entering {
   z-index: 2;
-  transition: transform 0.75s cubic-bezier(0.42, 0, 0.3, 1);
+  transition: transform 0.75s cubic-bezier(0.42, 0, 0.3, 1), filter 0.75s, background-color 0.75s;
 }
 
 .t-card.is-entering img { transition-duration: 0.75s; }
@@ -696,6 +707,7 @@ button.group-card:hover { transform: translateY(-3px); }
 }
 
 .r-card {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -717,7 +729,7 @@ button.group-card:hover { transform: translateY(-3px); }
   box-shadow: 0 2px 6px rgba(0, 50, 90, 0.3);
 }
 
-.r-card .nm { font-size: 0.9375rem; font-weight: 800; line-height: 1.15; }
+.r-card .nm { font-size: min(0.9375rem, 14cqi); font-weight: 800; line-height: 1.15; }
 
 .r-card .pred-meta {
   margin-bottom: 0.25rem;
@@ -840,7 +852,7 @@ button.group-card:hover { transform: translateY(-3px); }
   .teach-dialog { padding: 0.5rem 0.625rem; }
   .teach-dialog p { font-size: 0.875rem; }
   .t-card { padding: clamp(0.25rem, 1.5vw, 0.625rem); }
-  .t-card h3 { font-size: clamp(0.75rem, 2.8vw, 1.25rem); }
+  .t-card h3 { font-size: min(clamp(0.75rem, 2.8vw, 1.25rem), 14cqi); }
 
   .message-screen { grid-template-columns: minmax(0, 1fr); }
   .screen .mascot { width: min(100%, 8rem); }
