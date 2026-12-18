@@ -3449,7 +3449,7 @@
   function showReward(screen, page) {
     window.FaunaReward.show({
       accuracy: state.evaluation.predictionAccuracy,
-      mode: 'Multiclass',
+      mode: 'Kelompokkan',
       trainingCount: state.evaluation.totalSamples,
       details: state.evaluation.details,
       predictedLabel: function (row) { return className(row.predictedClass); },
